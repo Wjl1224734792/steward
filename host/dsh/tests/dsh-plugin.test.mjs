@@ -2,7 +2,7 @@
  * DSH 侧 Steward 插件（生成物 dsh/）的宿主契约测试。
  *
  * 覆盖 DSH 原生机制：
- *  - host-only：两个工具（`steward_dispatch` / `steward_board`）+ `/steward-roster` 名册命令 + 13 个技能，没有 Config、没有浏览器半
+ *  - host-only：两个工具（`steward_dispatch` / `steward_board`）+ `/steward-roster` 名册命令 + 14 个技能，没有 Config、没有浏览器半
  *  - docTier=3 时 `steward_dispatch` 校验文档收据（`.steward/docs-state.json`），未过门禁拒绝派开发
  *  - 角色是派单时注入的章程，**不注册 Agent Preset**（模式选择器必须保持干净）
  *  - 模型路由只来自项目 `steward.config.json` 的 `modelRouting.<role>`，缺失则继承主代理
@@ -228,6 +228,7 @@ test('apply registers the two tools, one command and the bundled skills — noth
     'docs-rules',
     'docs-takeover',
     'inline',
+    'project-lifecycle',
     'steward',
     'systematic-debugging',
     'tdd',

@@ -213,11 +213,14 @@ Before dispatching, the route is checked with `llm.resolveModelInfo`; an unknown
 - Trusted-change gates: plan machine-check, independent test/lint/typecheck reruns, baseline guard, resumable run state, and a retry budget.
 - Three quality gates: QA → browser acceptance (when UI) → review; defects are routed back by ownership, at most two rounds.
 - Evidence over claims: no polishing, no fabrication; a failure is reported as a failure.
-- DSH-side scope: skills (main skill plus on-demand `inline` / `docs-rules` / `docs-governance` and the four documentation entries `docs-new` / `docs-takeover` / `docs-feature` / `docs-review`, 13 in total), roles (charters injected at dispatch time, no registered modes), model routing (project file first, then Settings), dispatch (with the docTier=3 documentation gate), the **right-sidebar team panel** (one per session; a layered workflow graph by default (stages from top to bottom, hand-off connectors) with role / actual model / task / state / elapsed / usage per node, click-through to the child session, and a native task-progress bar that only counts) with the Settings model table, the Agent Teams shared task board, the `/steward-roster` roster command, and the gate scripts are aligned. The ZCode/MiniMax `PreToolUse` guard hooks are not ported yet (DSH tool guards are a different in-host mechanism). Browser acceptance follows a three-step ladder: repository Playwright → DSH sidebar driven by a human → manual fallback.
+- DSH-side scope: skills (main skill plus on-demand `inline` / `docs-rules` / `docs-governance` / `project-lifecycle` and the four documentation entries `docs-new` / `docs-takeover` / `docs-feature` / `docs-review`, 14 in total), roles (charters injected at dispatch time, no registered modes), model routing (project file first, then Settings), dispatch (with the docTier=3 documentation gate), the **right-sidebar team panel** (one per session; a layered workflow graph by default (stages from top to bottom, hand-off connectors) with role / actual model / task / state / elapsed / usage per node, click-through to the child session, and a native task-progress bar that only counts) with the Settings model table, the Agent Teams shared task board, the `/steward-roster` roster command, and the gate scripts are aligned. The ZCode/MiniMax `PreToolUse` guard hooks are not ported yet (DSH tool guards are a different in-host mechanism). Browser acceptance follows a three-step ladder: repository Playwright → DSH sidebar driven by a human → manual fallback.
 
-## Universal harness skills (no full install needed)
+## Universal harness skills (no full install needed — 10 skills + doc gate scripts)
 
-Four Steward skills are harness-agnostic pure-instruction skills — no subagent, command-registry or hook requirements — and live under `shared/skills/` in the repository: `systematic-debugging` (systematic debugging discipline), `tdd` (test-first discipline), `verification-before-completion` (verify before claiming done) and `project-lifecycle` (the project lifecycle playbook, shipped with `references/` and `assets/`). Any harness with a skill directory can take them without installing the whole bundle:
+Ten Steward skills are harness-agnostic pure-instruction skills — no subagent, command-registry or hook requirements — and live under `shared/skills/` in the repository. Any harness with a skill directory can take them without installing the whole bundle:
+
+- Four discipline skills: `systematic-debugging` (systematic debugging discipline), `tdd` (test-first discipline), `verification-before-completion` (verify before claiming done) and `project-lifecycle` (the project lifecycle playbook, shipped with `references/` and `assets/`);
+- Six documentation-pipeline skills (the seven-phase docs, docTier=3): `docs-new` (new project), `docs-takeover` (take over an existing repo), `docs-feature` (single feature / requirement change), `docs-review` (review & closure), `docs-rules` (writing rules & template index), `docs-governance` (governance increment layer).
 
 - **Project level** (this repository only): copy into `<target-repo>/.agents/skills/<skill>/`;
 - **User level** (every project on the machine): copy into `~/.agents/skills/<skill>/`. DSH discovers both paths natively (the `project-agents` / `user-agents` discovery roots); other harnesses follow their own skill-directory convention.
@@ -227,11 +230,22 @@ Copy command (PowerShell, project level; `<repo>` is this checkout, `<target-rep
 ```powershell
 $src = "<repo>\shared\skills"; $dst = "<target-repo>\.agents\skills"
 New-Item -ItemType Directory -Force "$dst" | Out-Null
-'systematic-debugging','tdd','verification-before-completion','project-lifecycle' |
+'systematic-debugging','tdd','verification-before-completion','project-lifecycle',
+ 'docs-new','docs-takeover','docs-feature','docs-review','docs-rules','docs-governance' |
   ForEach-Object { Copy-Item -Path "$src\$_" -Destination "$dst\$_" -Recurse -Force }
+
+# The doc pipeline also needs its gate scripts (machine checks / receipts / governance for the six docs-* skills; pure Node, zero deps)
+$sdst = "<target-repo>\.agents\scripts"
+New-Item -ItemType Directory -Force "$sdst" | Out-Null
+Copy-Item "<repo>\host\dsh\scripts\docs-ready.mjs","<repo>\host\dsh\scripts\docs-gate.mjs","<repo>\host\dsh\scripts\doc-snapshot.mjs" $sdst -Force
+Copy-Item "<repo>\host\dsh\scripts\lib" "$sdst\lib" -Recurse -Force
+Copy-Item "<repo>\shared\scripts\take-over.mjs" $sdst -Force
+Copy-Item "<repo>\shared\scripts\templates","<repo>\shared\scripts\doc" $sdst -Recurse -Force
 ```
 
-For user level set `$dst` to `"$env:USERPROFILE\.agents\skills"` (or point `DSH_AGENTS_HOME` at a custom directory). A plain directory copy (SKILL.md + references/assets) — **no npm/npx installer involved**; it takes effect in a new session.
+For user level set `$dst` to `"$env:USERPROFILE\.agents\skills"` (or point `DSH_AGENTS_HOME` at a custom directory). Inside the skills, `<插件>` (plugin root) is the drop-in root `.agents/` (e.g. `node .agents/scripts/docs-ready.mjs …`). A plain directory copy (SKILL.md + references/assets + gate scripts) — **no npm/npx installer involved**; it takes effect in a new session.
+
+Writing templates (PRD/FRD/review records etc.) live in `zcode/skills/steward/references/doc-pipeline/`: `docs-new` / `docs-review` reference them — if you want the templates, copy that directory to `<target-repo>/.agents/skills/steward/references/doc-pipeline/`.
 
 ## Troubleshooting
 

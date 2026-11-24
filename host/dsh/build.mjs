@@ -46,13 +46,17 @@ const LIGHT_SKILLS = [
   'using-steward',
   'agent-settings',
   'docs-governance',
-  // 文档四个入口：新建项目 / 接手存量 / 单个功能 / 审查。正文全在 host/dsh（DSH 独占）。
+  // 文档四个入口：新建项目 / 接手存量 / 单个功能 / 审查。正文单一源在 shared/skills（与通用投放同源），DSH 不再整篇覆盖。
   'docs-new',
   'docs-takeover',
   'docs-feature',
   'docs-review',
+  // 宿主无关纯指令技能（通用投放集成员）：正文 shared/skills，随包资源见 SKILL_RESOURCES。
+  'project-lifecycle',
 ];
-const SKILL_COUNT = 13;
+const SKILL_COUNT = 14;
+// 技能随包资源：shared/skills/<skill>/<dir>/ 递归同步进包，避免正文相对链接断链（对齐 zcode 侧 HOST_SKILL_RESOURCES）。
+const SKILL_RESOURCES = { 'project-lifecycle': ['references', 'assets'] };
 const SKIP_SCRIPTS = new Set(['agent-config.mjs', 'agent-config-core.mjs', 'trigger.mjs', 'build.mjs']);
 
 const errors = [];
@@ -316,6 +320,9 @@ if (existsSync(join(hostDir, 'scripts'))) {
   syncDir(join(hostDir, 'scripts'), join(outDir, 'scripts'), 'scripts');
 }
 syncDir(join(zc, 'skills', 'steward', 'references'), join(outDir, 'skills', 'steward', 'references'), 'skills/steward/references');
+for (const [skill, dirs] of Object.entries(SKILL_RESOURCES)) {
+  for (const dir of dirs) syncDir(join(shared, 'skills', skill, dir), join(outDir, 'skills', skill, dir), `skills/${skill}/${dir}`);
+}
 
 // --- 3. 运行期清单（Host 插件读取） ---
 function addManifest(rel, value) {
@@ -347,7 +354,7 @@ function addManifest(rel, value) {
   skills.sort((a, b) => a.name.localeCompare(b.name));
   if (skills.length !== SKILL_COUNT) {
     errors.push(
-      `[dsh] 技能清单应有 ${SKILL_COUNT} 项（主技能 + inline / docs-rules / docs-governance + 文档四个入口 + 四个通用轻量技能），实际 ${skills.length} 项；`
+      `[dsh] 技能清单应有 ${SKILL_COUNT} 项（主技能 1 + 拆分 2（inline / docs-rules）+ 文档 5（四入口 + docs-governance）+ 通用轻量 6（systematic-debugging / tdd / verification-before-completion / using-steward / agent-settings / project-lifecycle）），实际 ${skills.length} 项；`
       + '多出来的多半是改名后没删掉的旧目录（dsh/skills/<旧名>/）',
     );
   }

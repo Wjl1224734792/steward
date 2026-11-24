@@ -1,6 +1,6 @@
 ---
 name: using-steward
-description: Steward 技能路由（DSH）。当用户不知道用 Steward 的哪个入口/技能、问「该用哪个模式/从哪开始」、或在功能交付、Bug 修复、只出计划、维护、接手、文档四个入口（新建项目 / 接手存量 / 单个功能 / 审查闭环）、主代理直接执行（inline）、调试、TDD、完成前验证之间做选择时，先读本技能做路由。Use when the user is unsure which Steward mode or skill to use, or asks where to start.
+description: Steward 技能路由（DSH）。当用户不知道用 Steward 的哪个入口/技能、问「该用哪个模式/从哪开始」、或在功能交付、Bug 修复、只出计划、维护、接手、文档四个入口（新建项目 / 接手存量 / 单个功能 / 审查闭环）、项目全生命周期、主代理直接执行（inline）、调试、TDD、完成前验证之间做选择时，先读本技能做路由。Use when the user is unsure which Steward mode or skill to use, or asks where to start.
 ---
 
 # Steward 技能路由（不知道用哪个时先读这个）
@@ -25,6 +25,7 @@ description: Steward 技能路由（DSH）。当用户不知道用 Steward 的�
 | 小改动、让主代理自己干 | 主技能 `steward` + `inline` | 加载 `inline` 技能；S / B3 / 维护小修可直接用，M 需显式要求，L 与 B0/B1/B2 禁止 |
 | 想看团队进度 / 用共享任务板 | 主技能 `steward`（共享任务板） | 加载 `steward`，用 `steward_board(action="sync"/"status")`；看会话标题栏 Steward 图标打开的**右侧栏团队面板**（默认分层工作流图：角色 / 实际模型 / 任务 / 状态 / 耗时 / 用量，点节点进子会话），任务明细看原生 Team 面板 |
 | 改子代理用的模型 / 思考强度 | `agent-settings` | 改项目根 `steward.config.json` 的 `modelRouting`，跑 `validate-config.mjs` |
+| 新项目全流程 / 长期维护 / 交接，要全生命周期纪律 | `project-lifecycle` | 勘察→立约→小步实施→复跑验证→落档交接；零脚本纯指令，与主技能流程互补 |
 
 ## 轻量技能什么时候加载
 
@@ -40,12 +41,13 @@ description: Steward 技能路由（DSH）。当用户不知道用 Steward 的�
 | 单个功能 / 需求变更要动文档 | `docs-feature` |
 | 文档要过门禁、要签发收据、要复审 | `docs-review` |
 | 要查七阶段写作规范、SSOT 地图、联动表、模板 | `docs-rules` |
+| 新项目起步 / 长期维护 / 交接，要全生命周期纪律 | `project-lifecycle` |
 
 派单时在 prompt 里点名「加载 `xxx` 技能并遵守」；不要默认塞给所有任务。
 
 ## 三条纪律
 
-1. **不新造角色/流程**：只用 7 个角色 + 主技能 + 12 个技能（`inline` / `docs-rules` / `docs-governance` / 文档四入口 / 本路由 / `agent-settings` / 三个通用纪律技能）；需要新角色先给方案，不直接加。
+1. **不新造角色/流程**：只用 7 个角色 + 主技能 + 13 个技能（`inline` / `docs-rules` / `docs-governance` / 文档四入口 / 本路由 / `agent-settings` / `project-lifecycle` / 三个通用纪律技能）；需要新角色先给方案，不直接加。
 2. **S 级直接做**：≤3 文件、单层、无 UI / 无 schema，可走 inline（加载 `inline` 技能；用户要求或配置 `execution.mode: "inline"`），不派全员、不建深文档；计划与 verify 仍不可省。
 3. **不确定就先走只出计划模式**：先把方案 / 影响面 / 风险摆出来，再决定做不做；不要猜着写。
 

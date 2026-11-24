@@ -37,7 +37,7 @@ const T1 = [
   'docs/project/HEALTH.md',
 ];
 const DEEP_DIRS = ['docs/01-需求', 'docs/02-架构', 'docs/03-契约', 'docs/04-专项', 'docs/05-页面', 'docs/06-测试', 'docs/07-治理'];
-const EXCLUDE_SEGMENTS = new Set(['.git', '.zcode', '.minimax', '.steward', 'node_modules', 'dist', 'coverage', 'playwright-report', 'test-results', 'tmp']);
+const EXCLUDE_SEGMENTS = new Set(['.venv', '.agents', '.git', '.zcode', '.minimax', '.steward', 'node_modules', 'dist', 'coverage', 'playwright-report', 'test-results', 'tmp']);
 
 const configTier = readConfigTier(root);
 const tier = tierIdx >= 0

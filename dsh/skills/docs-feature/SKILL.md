@@ -1,6 +1,6 @@
 ---
 name: docs-feature
-description: Steward 文档入口（DSH）· 单个功能与需求变更。触发语「给这个功能写文档」「这个需求要动哪些文档」「补 PRD/FRD」「需求变更文档」「功能做完了把文档补上」。只在 docTier=3 时适用：先按 SSOT 地图与联动表做影响面扫描、打包需拍板项，再只改受影响的阶段（其余显式 na + 理由），跑 docs-ready --plan 校验任务 docsRead，经 docs-review 通过后签发收据。Use when a specific feature or requirement change needs its documents added or updated inside an existing T3 project.
+description: Steward 文档入口 · 单个功能与需求变更。触发语「给这个功能写文档」「这个需求要动哪些文档」「补 PRD/FRD」「需求变更文档」「功能做完了把文档补上」。只在 docTier=3 时适用：先按 SSOT 地图与联动表做影响面扫描、打包需拍板项，再只改受影响的阶段（其余显式 na + 理由），跑 docs-ready --plan 校验任务 docsRead，经 docs-review 通过后签发收据。Use when a specific feature or requirement change needs its documents added or updated inside an existing T3 project.
 ---
 
 <!-- 由 host/dsh/build.mjs 从 shared/ + host/dsh/ 生成，请勿手改；改源后重跑 node host/dsh/build.mjs。 -->
@@ -8,7 +8,7 @@ description: Steward 文档入口（DSH）· 单个功能与需求变更。触�
 # 文档入口 · 单个功能 / 需求变更（docTier=3）
 
 > 本入口负责**在已有文档树上做增量**；从零建树用 `docs-new`，接手存量用 `docs-takeover`，审查用 `docs-review`。SSOT 地图、联动表与模板在 `docs-rules`。
-> 脚本路径约定：`<插件>` = 本技能所在插件包根目录（技能文件向上两级）。
+> 脚本路径约定：`<插件>` = 技能文件向上两级的根目录（插件包根；纯技能投放形态即 `.agents/`）。
 
 ## 0. 前置
 
@@ -71,7 +71,7 @@ node <插件>/scripts/docs-ready.mjs <root> check --plan <工件>/03-plan.json
 node <插件>/scripts/docs-ready.mjs <root> approve --review docs/07-治理/评审记录/评审记录-YYYYMMDD-<主题>.md
 ```
 
-收据 `ok:true` 才允许派 `backend-dev` / `frontend-dev` 实施本功能。
+收据 `ok:true` 后才允许派 `backend-dev` / `frontend-dev` 实施本功能——宿主有派发守卫就配成硬拦（DSH 的 `steward_dispatch` 内建校验、ZCode 的 PreToolUse 守卫），没有守卫机制时由 Lead 核对收据后再派发。
 
 ## 6. 出口判据
 

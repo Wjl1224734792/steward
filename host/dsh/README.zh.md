@@ -220,9 +220,12 @@ node scripts/docs-ready.mjs <root> status                                      #
 - 真实输出：不美化、不编造，失败就是失败。
 - DSH 侧的范围：技能（主技能 + 按需 `inline` / `docs`）、角色（派单注入章程，不注册模式）、模型路由（项目配置优先 + 设置页）、派发、**右侧栏团队面板**（每会话一份；默认以主代理为中心的可拖拽思维导图画板（辐射 / 鱼骨 / 树状一键整理，连线 Lead→每个子代理），节点带角色 / 实际模型 / 任务 / 状态 / 耗时 / 用量；顶部原生任务进度条只给计数）与设置页模型表格、共享任务板（Agent Teams）、`/steward-roster` 名册命令与门禁脚本已对齐。ZCode/MiniMax 的 `PreToolUse` 守卫 hooks 尚未移植（DSH 的工具守卫是宿主内另一套机制）。浏览器验收按「仓库自带 Playwright → DSH 侧栏人工驱动 → 人工兜底」三级。
 
-## 通用 harness 技能投放（不装整包，只投 4 个技能）
+## 通用 harness 技能投放（不装整包，投 10 个技能 + 文档门禁脚本）
 
-Steward 有 4 个**宿主无关**的纯指令技能——不依赖子代理 / 命令注册 / hooks，正文都在本仓库 `shared/skills/` 下，任何支持「技能目录」的 harness 都可以不装整包、直接投放：`systematic-debugging`（系统化调试纪律）、`tdd`（测试先行纪律）、`verification-before-completion`（完成前验证纪律）、`project-lifecycle`（项目全生命周期规范，随包带 `references/` 与 `assets/`）。
+Steward 有 10 个**宿主无关**的纯指令技能——不依赖子代理 / 命令注册 / hooks，正文都在本仓库 `shared/skills/` 下，任何支持「技能目录」的 harness 都可以不装整包、直接投放：
+
+- 通用纪律四件：`systematic-debugging`（系统化调试纪律）、`tdd`（测试先行纪律）、`verification-before-completion`（完成前验证纪律）、`project-lifecycle`（项目全生命周期规范，随包带 `references/` 与 `assets/`）；
+- 文档流水线六件（七阶段文档，docTier=3）：`docs-new`（新建项目）、`docs-takeover`（接手存量）、`docs-feature`（单个功能 / 需求变更）、`docs-review`（审查与闭环）、`docs-rules`（规范与模板总库）、`docs-governance`（治理增量层）。
 
 - **项目级**（只对该仓库生效）：复制到 `<目标仓库>/.agents/skills/<技能名>/`；
 - **用户级**（该机器所有项目生效）：复制到 `~/.agents/skills/<技能名>/`。DSH 原生按这两条路径发现技能（`dsh-skill-filesystem` 的 project-agents / user-agents 两个发现根）；其它 harness 按各自的技能目录约定放置即可。
@@ -232,11 +235,22 @@ Steward 有 4 个**宿主无关**的纯指令技能——不依赖子代理 / �
 ```powershell
 $src = "<repo>\shared\skills"; $dst = "<目标仓库>\.agents\skills"
 New-Item -ItemType Directory -Force "$dst" | Out-Null
-'systematic-debugging','tdd','verification-before-completion','project-lifecycle' |
+'systematic-debugging','tdd','verification-before-completion','project-lifecycle',
+ 'docs-new','docs-takeover','docs-feature','docs-review','docs-rules','docs-governance' |
   ForEach-Object { Copy-Item -Path "$src\$_" -Destination "$dst\$_" -Recurse -Force }
+
+# 文档流水线还要带门禁脚本（docs-* 六技能的机检 / 收据 / 治理门禁靠它们跑；纯 Node 零依赖）
+$sdst = "<目标仓库>\.agents\scripts"
+New-Item -ItemType Directory -Force "$sdst" | Out-Null
+Copy-Item "<repo>\host\dsh\scripts\docs-ready.mjs","<repo>\host\dsh\scripts\docs-gate.mjs","<repo>\host\dsh\scripts\doc-snapshot.mjs" $sdst -Force
+Copy-Item "<repo>\host\dsh\scripts\lib" "$sdst\lib" -Recurse -Force
+Copy-Item "<repo>\shared\scripts\take-over.mjs" $sdst -Force
+Copy-Item "<repo>\shared\scripts\templates","<repo>\shared\scripts\doc" $sdst -Recurse -Force
 ```
 
-用户级把 `$dst` 换成 `"$env:USERPROFILE\.agents\skills"`（或设 `DSH_AGENTS_HOME` 指向自定义目录）即可。纯目录复制（SKILL.md + references/assets），**不需要任何 npm/npx 安装器**，新会话起生效。
+用户级把 `$dst` 换成 `"$env:USERPROFILE\.agents\skills"`（或设 `DSH_AGENTS_HOME` 指向自定义目录）即可。技能正文里的 `<插件>` 即投放根 `.agents/`（如 `node .agents/scripts/docs-ready.mjs …`）。纯目录复制（SKILL.md + references/assets + 门禁脚本），**不需要任何 npm/npx 安装器**，新会话起生效。
+
+写作模板（PRD/FRD/评审记录等）在 `zcode/skills/steward/references/doc-pipeline/`：`docs-new` / `docs-review` 会引用，需要模板时把该目录拷到 `<目标仓库>/.agents/skills/steward/references/doc-pipeline/`。
 
 ## 排障
 

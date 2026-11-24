@@ -23,9 +23,10 @@
  *    `scripts/lib/docs-state.mjs`). Documentation becomes a precondition of
  *    implementation instead of a prompt-level promise.
  *  - `/steward-roster` is registered on the native human-command registry.
- *  - Skills are registered on the native `ctx.skills` registry (13 skills:
- *    main + inline / docs-rules / docs-governance + docs-new / docs-takeover /
- *    docs-feature / docs-review + four generic light skills).
+ *  - Skills are registered on the native `ctx.skills` registry (14 skills:
+ *    main + inline / docs-rules / docs-governance / project-lifecycle +
+ *    docs-new / docs-takeover / docs-feature / docs-review + five generic
+ *    light skills).
  *
  * `@deepseek-ai/schemastery` is resolved from the installed package or the
  * active profile (see `resolveSchemastery`); nothing else outside Node builtins

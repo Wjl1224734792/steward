@@ -29,6 +29,17 @@
 | MX10 | 宿主内打开与写入闭环 | 已实现 | `miniapp publish` + `miniapp open steward` → `opened: true`；请求台账 `/steward` `/app.css` `/app.js` `/api/state` 全 200；UI 改模型/档位后保存 → `steward.config.json` 落盘（校验器 PASS） | 保存范围「只写项目级 / 只写插件默认 / 两者都写」按页面口径 |
 | MX11 | 门禁复跑与版本随列车推进 | 已实现 | `build.mjs` PASS；`zcode/scripts/tests/` 97 pass；`host/minimax/tests/` 33 pass；`host/dsh/build.mjs` PASS；`host/dsh/tests/` 100 pass；MiniMax 1.4.1 = DSH 1.4.1，ZCode 1.3.2 不领先列车 | 唯一 warning：两宿主版本不一致（按设计，ZCode 不领先列车） |
 
+## 通用 harness 投放集补齐七阶段文档 — 2026-11-25
+
+> 投放集此前只有 4 个技能，七阶段文档流水线缺席（docs 六技能是三宿主并列实现）；DSH 包还缺横幅声称的 `project-lifecycle`。本节把文档六技能提升为 `shared/skills/` 单一投放源（DSH 改读 shared，zcode/minimax 保留宿主覆盖——经拍板），投放清单 4 → 10 并补齐门禁脚本投放步骤。
+
+| # | 交付 | 状态 | 证据 | 备注 |
+|---|---|---|---|---|
+| H1 | 文档六技能投放源 | 已实现 | `shared/skills/{docs-new,docs-takeover,docs-feature,docs-review,docs-rules,docs-governance}/SKILL.md`：去（DSH）标记、守卫句合并三宿主口径（DSH `steward_dispatch` / ZCode PreToolUse / 无守卫靠 Lead 核对）、`docs-review` 派单模板宿主无关化；`docs-rules` 物化自 `steward.body.md` 两个拆分小节 | 投放是纯目录复制，正文无槽位、即最终形态 |
+| H2 | DSH 改读 shared + 补 project-lifecycle | 已实现 | 删 `host/dsh/skills/docs-{new,takeover,feature,review,governance}/SKILL.md`（LIGHT_SKILLS 回落 shared，`dsh/skills/docs-*.md` 重渲染）；`host/dsh/build.mjs` `SKILL_COUNT` 13→14 + `SKILL_RESOURCES`（project-lifecycle references/assets 随包）；`dsh/skills/manifest.json` 14 项 | zcode/minimax 产物仅 using-steward 路由行与 doc-check 排除集两处预期变化（`--check` 先验证再 build） |
+| H3 | 路由与投放文档 | 已实现 | `using-steward` 补 `project-lifecycle` 行（shared 轻量表 + `host/zcode` / `host/minimax` routing-table + `host/dsh` 整篇覆盖，纪律计数同步）；六份 README 投放节 4→10 + 门禁脚本复制步骤（`host/dsh/scripts` 三脚本 + lib、`shared/scripts` take-over / templates / doc → `.agents/scripts/`） | 技能正文 `<插件>` = 投放根 `.agents/`，路径约定自洽 |
+| H4 | 防漂移测试 + 门禁复跑 | 已实现 | `zcode/scripts/tests/dropin-skills.test.mjs`（物化小节逐字对比 + 投放集完整性）3 pass；`host/dsh/tests/dropin-skills.test.mjs`（DSH 生成版 vs 投放版）3 pass；`node --test zcode/scripts/tests/` **100 pass / 0 fail**；`node --test host/minimax/tests/` **33 pass / 0 fail**；`node --test host/dsh/tests/` **119 pass / 0 fail** | `doc-check` / `docs-gate` 排除集补 `.venv` `.agents` 落回源文件；投放演练：临时目录按 README 命令拷 10 技能 + 脚本后 `docs-ready init/check` 闭环真实可跑 |
+
 ## 通用 harness 技能对齐 DSH 1.3.0（文档就绪硬门通用化）— 2026-11-17
 
 > DSH / MiniMax / ZCode 三侧的「文档入口拆分 + 文档就绪硬门」已在 1.2.0–1.3.0 落地；通用 harness 侧（不装整包、直接投放 `shared/skills/` 下 4 个宿主无关技能的任意 harness）此前停在 DSH 0.9.0 的文档治理口径。本节把就绪硬门通用化并去掉宿主专有字段名。

@@ -1,6 +1,6 @@
 ---
 name: using-steward
-description: Steward 技能路由（MiniMax Code）。当用户不知道用 Steward 的哪个入口/技能、问「该用哪个模式/从哪开始」、或在功能交付、Bug 修复、只出计划、维护、接手、文档四个入口（新建项目 / 接手存量 / 单个功能 / 审查闭环）、主代理直接执行（inline）、调试、TDD、完成前验证之间做选择时，先读本技能做路由。Use when the user is unsure which Steward mode or skill to use, or asks where to start.
+description: Steward 技能路由（MiniMax Code）。当用户不知道用 Steward 的哪个入口/技能、问「该用哪个模式/从哪开始」、或在功能交付、Bug 修复、只出计划、维护、接手、文档四个入口（新建项目 / 接手存量 / 单个功能 / 审查闭环）、项目全生命周期、主代理直接执行（inline）、调试、TDD、完成前验证之间做选择时，先读本技能做路由。Use when the user is unsure which Steward mode or skill to use, or asks where to start.
 ---
 
 <!-- 由 zcode/scripts/build.mjs 从 shared/ + host/minimax/ 生成，请勿手改；改源后重跑 build.mjs。 -->
@@ -28,6 +28,7 @@ description: Steward 技能路由（MiniMax Code）。当用户不知道用 Stew
 | 文档太长 / 评审堆在 07 / 文档要留版本 | `steward:docs-governance` 技能（自然语言：「文档太长了」「评审堆在 07」「需求文档要留版本」） | 活/记录/基线三类分治 + 体积预算 + 归档轮转 + `history/` 快照溯源；门禁 `docs-gate` / `doc-snapshot` |
 | 需求模糊 / 不知道从哪开始 | 只出计划模式 或 主技能 Stage 0.1 | 最多 3 个 P0 问题；S 级不追问 |
 | 配置子代理模型 / 思考强度 / 给某角色换模型 | `steward:agent-settings` | 先读本机模型目录再改；model 与 effort 成对传 |
+| 新项目全流程 / 长期维护 / 交接，要全生命周期纪律 | `steward:project-lifecycle`（自然语言：「新项目从零开始」「项目要长期维护」「准备交接」） | 勘察→立约→小步实施→复跑验证→落档交接；零脚本纯指令，与主技能流程互补 |
 
 ## 轻量技能什么时候加载
 
@@ -43,6 +44,7 @@ description: Steward 技能路由（MiniMax Code）。当用户不知道用 Stew
 | 单个功能 / 需求变更要动文档 | `steward:docs-feature` |
 | 文档要过门禁、要签发收据、要复审 | `steward:docs-review` |
 | 要查七阶段写作规范、SSOT 地图、联动表、模板 | `steward:docs-rules` |
+| 新项目起步 / 长期维护 / 交接，要全生命周期纪律 | `steward:project-lifecycle` |
 
 派单时在 prompt 里点名「加载 `steward:xxx` 并遵守」；不要默认塞给所有任务。
 

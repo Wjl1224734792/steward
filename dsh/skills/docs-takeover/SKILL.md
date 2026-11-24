@@ -1,6 +1,6 @@
 ---
 name: docs-takeover
-description: Steward 文档入口（DSH）· 接手存量项目。触发语「接手这个仓库」「存量项目补文档」「先盘点再补文档」「给老项目建文档基线」。只在 docTier=3 时适用：先 take-over.mjs 生成 T1 并盘点落位，再按 01→07 补齐缺口，跑 docs-ready 闭环与 docs-review 独立审查，签发收据后开发才可派发。Use when taking over an existing repository whose documentation is missing, scattered or unclassified and a T3 baseline has to be established before implementation continues.
+description: Steward 文档入口 · 接手存量项目。触发语「接手这个仓库」「存量项目补文档」「先盘点再补文档」「给老项目建文档基线」。只在 docTier=3 时适用：先 take-over.mjs 生成 T1 并盘点落位，再按 01→07 补齐缺口，跑 docs-ready 闭环与 docs-review 独立审查，签发收据后开发才可派发。Use when taking over an existing repository whose documentation is missing, scattered or unclassified and a T3 baseline has to be established before implementation continues.
 ---
 
 <!-- 由 host/dsh/build.mjs 从 shared/ + host/dsh/ 生成，请勿手改；改源后重跑 node host/dsh/build.mjs。 -->
@@ -8,7 +8,7 @@ description: Steward 文档入口（DSH）· 接手存量项目。触发语「�
 # 文档入口 · 接手存量项目（docTier=3）
 
 > 本入口负责**把存量仓库的文档盘清楚、归位、补齐**；从零建项目用 `docs-new`，单个功能或需求变更用 `docs-feature`，审查用 `docs-review`。写作规范、SSOT 地图与联动表在 `docs-rules`。
-> 脚本路径约定：`<插件>` = 本技能所在插件包根目录（技能文件向上两级）。
+> 脚本路径约定：`<插件>` = 技能文件向上两级的根目录（插件包根；纯技能投放形态即 `.agents/`）。
 
 ## 0. 前置（先盘点，后动手）
 
@@ -73,6 +73,8 @@ node <插件>/scripts/docs-ready.mjs <root> check [--plan <03-plan.json>]
 ```bash
 node <插件>/scripts/docs-ready.mjs <root> approve --review docs/07-治理/评审记录/评审记录-YYYYMMDD-接手盘点.md
 ```
+
+收据 `ok:true` 后才允许派发 `backend-dev` / `frontend-dev`——宿主有派发守卫就配成硬拦（DSH 的 `steward_dispatch` 内建校验、ZCode 的 PreToolUse 守卫），没有守卫机制时由 Lead 核对收据后再派发。
 
 ## 6. 出口判据
 

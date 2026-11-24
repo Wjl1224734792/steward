@@ -2,9 +2,18 @@
 
 本仓库所有用户可见变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [Unreleased]
+## [ZCode 1.3.3 / MiniMax 1.6.0 / DSH 1.6.0] - 2026-11-25
 
-（暂无。发布下一个版本前，把本节条目移入对应版本小节。）
+### Added
+
+- **通用 harness 投放集补齐七阶段文档（跨宿主）**：`shared/skills/` 新增 6 个宿主无关的文档流水线技能（`docs-new` / `docs-takeover` / `docs-feature` / `docs-review` / `docs-rules` / `docs-governance`；中性措辞、无槽位、即最终形态），技能投放清单从 4 个扩到 10 个；六份 README 的投放节新增「门禁脚本随投放复制」步骤（`host/dsh/scripts/` 的 docs-ready / docs-gate / doc-snapshot + lib，`shared/scripts/` 的 take-over / templates / doc → `<目标仓库>/.agents/scripts/`），并注明技能正文 `<插件>` 即投放根 `.agents/`。
+- **DSH 侧对齐**：删除 5 份 docs 整篇宿主覆盖、改读 shared 单一源（守卫句等两行措辞中性化）；补上横幅声称却从未打进包的 `project-lifecycle` 技能——`SKILL_COUNT` 13 → 14、新增技能级 references/assets 随包同步、`index.js` 注释同步；`steward.config.json` 之外的口径不变。
+- **路由**：`using-steward` 补 `project-lifecycle` 行（shared 轻量表 + 三宿主 routing-table / 整篇覆盖），「项目全生命周期」进路由 description 触发词。
+- **防漂移测试**：新增 `zcode/scripts/tests/dropin-skills.test.mjs` 与 `host/dsh/tests/dropin-skills.test.mjs`——投放集完整性（10 技能、frontmatter、无 `@@SLOT` 残留）、`docs-rules` 投放版与 `steward.body.md` 拆分小节 / DSH 生成版逐字对比。
+
+### Fixed
+
+- `doc-check.mjs` / `docs-gate.mjs` 的目录排除集补 `'.venv'`、`'.agents'`（此前只手改在 dsh 生成物上，本次落回源文件 `shared/scripts/doc/doc-check.mjs` 与 `host/dsh/scripts/docs-gate.mjs`，重建不再丢失）。
 
 ## [MiniMax 1.5.0 / DSH 1.5.0] - 2026-11-17
 

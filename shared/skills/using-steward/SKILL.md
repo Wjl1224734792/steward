@@ -1,6 +1,6 @@
 ---
 name: using-steward
-description: Steward 技能路由。当用户不知道用 Steward 的哪个入口/技能、问「该用哪个模式/从哪开始」、或在功能交付、Bug 修复、只出计划、维护、接手、文档流水线、主代理直接执行（inline）、调试、TDD、完成前验证之间做选择时，先读本技能做路由。Use when the user is unsure which Steward mode or skill to use, or asks where to start.
+description: Steward 技能路由。当用户不知道用 Steward 的哪个入口/技能、问「该用哪个模式/从哪开始」、或在功能交付、Bug 修复、只出计划、维护、接手、文档流水线、项目全生命周期、主代理直接执行（inline）、调试、TDD、完成前验证之间做选择时，先读本技能做路由。Use when the user is unsure which Steward mode or skill to use, or asks where to start.
 ---
 
 # Steward 技能路由（不知道用哪个时先读这个）
@@ -19,12 +19,13 @@ description: Steward 技能路由。当用户不知道用 Steward 的哪个入�
 | 实现或修 Bug 要测试先行 | `steward:tdd` |
 | 准备说「完成 / 修好了 / 全绿」 | `steward:verification-before-completion` |
 | 想改子代理用的模型 / 思考强度 | `steward:agent-settings` |
+| 新项目起步 / 长期维护 / 交接，要全生命周期纪律 | `steward:project-lifecycle` |
 
 派单时在 prompt 里点名「加载 `steward:xxx` 并遵守」；不要默认塞给所有任务。
 
 ## 三条纪律
 
-1. **不新造角色/流程**：只用 7 个角色 + 5 个轻量技能（含本路由与子代理模型配置）+ 主技能；需要新角色先给方案，不直接加。
+1. **不新造角色/流程**：只用 7 个角色 + 6 个轻量技能（含本路由、子代理模型配置与项目全生命周期）+ 主技能；需要新角色先给方案，不直接加。
 2. **S 级直接做**：≤3 文件、单层、无 UI / 无 schema，可走 inline（主技能「执行模式」节；用户要求或配置 `execution.mode: "inline"`），不派全员、不建深文档；计划与 verify 仍不可省。
 3. **不确定就先走只出计划模式**：先把方案 / 影响面 / 风险摆出来，再决定做不做；不要猜着写。
 

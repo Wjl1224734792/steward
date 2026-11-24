@@ -1,6 +1,6 @@
 ---
 name: using-steward
-description: Steward 技能路由（MiniMax Code）。当用户不知道用 Steward 的哪个入口/技能、问「该用哪个模式/从哪开始」、或在功能交付、Bug 修复、只出计划、维护、接手、文档四个入口（新建项目 / 接手存量 / 单个功能 / 审查闭环）、主代理直接执行（inline）、调试、TDD、完成前验证之间做选择时，先读本技能做路由。Use when the user is unsure which Steward mode or skill to use, or asks where to start.
+description: Steward 技能路由（MiniMax Code）。当用户不知道用 Steward 的哪个入口/技能、问「该用哪个模式/从哪开始」、或在功能交付、Bug 修复、只出计划、维护、接手、文档四个入口（新建项目 / 接手存量 / 单个功能 / 审查闭环）、项目全生命周期、主代理直接执行（inline）、调试、TDD、完成前验证之间做选择时，先读本技能做路由。Use when the user is unsure which Steward mode or skill to use, or asks where to start.
 ---
 
 # Steward 技能路由（不知道用哪个时先读这个）
@@ -26,6 +26,7 @@ description: Steward 技能路由（MiniMax Code）。当用户不知道用 Stew
 | 单个功能 / 需求变更要动文档 | `steward:docs-feature` |
 | 文档要过门禁、要签发收据、要复审 | `steward:docs-review` |
 | 要查七阶段写作规范、SSOT 地图、联动表、模板 | `steward:docs-rules` |
+| 新项目起步 / 长期维护 / 交接，要全生命周期纪律 | `steward:project-lifecycle` |
 
 派单时在 prompt 里点名「加载 `steward:xxx` 并遵守」；不要默认塞给所有任务。
 

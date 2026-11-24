@@ -13,3 +13,4 @@
 | 文档越写越长要拆分 / 归档 / 版本快照 | `steward:docs-governance` | docTier=3 增量层，按需加载技能 |
 | 需求模糊 / 不知道从哪开始 | `/steward:plan` 或 Stage 0.1 | 最多 3 个 P0 问题；S 级不追问 |
 | 配置子代理模型 / 思考强度 | `steward:agent-settings` | ZCode 用宿主默认模型；按角色换模型请到 MiniMax 宿主 |
+| 新项目全流程 / 长期维护 / 交接，要全生命周期纪律 | `steward:project-lifecycle` | 勘察→立约→小步实施→复跑验证→落档交接；零脚本纯指令，与主技能流程互补 |

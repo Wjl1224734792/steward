@@ -1,6 +1,6 @@
 # Steward · MiniMax 插件版
 
-角色化研发团队：主对话代理担任 **Tech Lead**，把需求拆成任务 DAG，按「依赖 + 文件所有权」串行/并行派发子智能体。当前版本（1.5.0）覆盖功能交付（subagent / inline 两种执行模式）、Bug 修复（B0–B3 分流）、只出计划、维护循环与接手存量，并自带可信变更门禁、演进循环（T3 按需升级）、需求澄清内核、docTier=3 完整文档流水线、主技能按需拆分（`inline` / `docs` 按需加载，主技能只留指针）、文档治理（`steward:docs-governance` + `docs-gate` / `doc-snapshot` 本地门禁）、宿主无关的 `steward:project-lifecycle` 与 `steward:using-steward` 技能路由；演进细节见 [路线图](../docs/ROADMAP.md)。
+角色化研发团队：主对话代理担任 **Tech Lead**，把需求拆成任务 DAG，按「依赖 + 文件所有权」串行/并行派发子智能体。当前版本（1.6.0）覆盖功能交付（subagent / inline 两种执行模式）、Bug 修复（B0–B3 分流）、只出计划、维护循环与接手存量，并自带可信变更门禁、演进循环（T3 按需升级）、需求澄清内核、docTier=3 完整文档流水线、主技能按需拆分（`inline` / `docs` 按需加载，主技能只留指针）、文档治理（`steward:docs-governance` + `docs-gate` / `doc-snapshot` 本地门禁）、宿主无关的 `steward:project-lifecycle` 与 `steward:using-steward` 技能路由；演进细节见 [路线图](../docs/ROADMAP.md)。
 
 本包是 Steward 的 **MiniMax Plugin V1 移植版**，与 ZCode 版**同版本同源**（团队名册、六阶段流程、调度规则与铁律一致），差异只在宿主适配。v1.2.0 起使用 Steward 名称，并继续附带可选的 GenUI 可视化技能。
 
@@ -145,9 +145,12 @@ robocopy "<repo>\minimax" "$env:USERPROFILE\.minimax\plugins\steward" /MIR /NFL 
 - **只看不改**：`node zcode/scripts/agent-config.mjs show`。
 - 改插件默认后要在源码仓库跑 `node zcode/scripts/agent-config.mjs install --apply`（build + 镜像安装到本机插件目录），改动**新会话**才生效；只影响本机 MiniMax，不更新 ZCode。
 
-## 通用 harness 安装（不装整包，只投 4 个技能）
+## 通用 harness 安装（不装整包，投 10 个技能 + 文档门禁脚本）
 
-Steward 有 4 个**宿主无关**的纯指令技能——不依赖子代理 / 斜杠命令 / hooks，正文都在本仓库 `shared/skills/` 下，任何支持「技能目录」的 harness 都可以不装整包、直接投放：`systematic-debugging`（系统化调试纪律）、`tdd`（测试先行纪律）、`verification-before-completion`（完成前验证纪律）、`project-lifecycle`（项目全生命周期规范，随包带 `references/` 与 `assets/`）。
+Steward 有 10 个**宿主无关**的纯指令技能——不依赖子代理 / 斜杠命令 / hooks，正文都在本仓库 `shared/skills/` 下，任何支持「技能目录」的 harness 都可以不装整包、直接投放：
+
+- 通用纪律四件：`systematic-debugging`（系统化调试纪律）、`tdd`（测试先行纪律）、`verification-before-completion`（完成前验证纪律）、`project-lifecycle`（项目全生命周期规范，随包带 `references/` 与 `assets/`）；
+- 文档流水线六件（七阶段文档，docTier=3）：`docs-new`（新建项目）、`docs-takeover`（接手存量）、`docs-feature`（单个功能 / 需求变更）、`docs-review`（审查与闭环）、`docs-rules`（规范与模板总库）、`docs-governance`（治理增量层）。
 
 - **项目级**（只对该仓库生效）：复制到 `<目标仓库>/.agents/skills/<技能名>/`；
 - **用户级**（该机器所有项目生效）：复制到 `~/.agents/skills/<技能名>/`。DSH 原生按这两条路径发现技能；其它 harness 按各自的技能目录约定放置即可。
@@ -157,11 +160,22 @@ Steward 有 4 个**宿主无关**的纯指令技能——不依赖子代理 / �
 ```powershell
 $src = "<repo>\shared\skills"; $dst = "<目标仓库>\.agents\skills"
 New-Item -ItemType Directory -Force "$dst" | Out-Null
-'systematic-debugging','tdd','verification-before-completion','project-lifecycle' |
+'systematic-debugging','tdd','verification-before-completion','project-lifecycle',
+ 'docs-new','docs-takeover','docs-feature','docs-review','docs-rules','docs-governance' |
   ForEach-Object { Copy-Item -Path "$src\$_" -Destination "$dst\$_" -Recurse -Force }
+
+# 文档流水线还要带门禁脚本（docs-* 六技能的机检 / 收据 / 治理门禁靠它们跑；纯 Node 零依赖）
+$sdst = "<目标仓库>\.agents\scripts"
+New-Item -ItemType Directory -Force "$sdst" | Out-Null
+Copy-Item "<repo>\host\dsh\scripts\docs-ready.mjs","<repo>\host\dsh\scripts\docs-gate.mjs","<repo>\host\dsh\scripts\doc-snapshot.mjs" $sdst -Force
+Copy-Item "<repo>\host\dsh\scripts\lib" "$sdst\lib" -Recurse -Force
+Copy-Item "<repo>\shared\scripts\take-over.mjs" $sdst -Force
+Copy-Item "<repo>\shared\scripts\templates","<repo>\shared\scripts\doc" $sdst -Recurse -Force
 ```
 
-用户级把 `$dst` 换成 `"$env:USERPROFILE\.agents\skills"` 即可。纯目录复制（SKILL.md + references/assets），**不需要任何 npm/npx 安装器**，新会话起生效。
+用户级把 `$dst` 换成 `"$env:USERPROFILE\.agents\skills"` 即可。技能正文里的 `<插件>` 即投放根 `.agents/`（如 `node .agents/scripts/docs-ready.mjs …`）。纯目录复制（SKILL.md + references/assets + 门禁脚本），**不需要任何 npm/npx 安装器**，新会话起生效。
+
+写作模板（PRD/FRD/评审记录等）在 `zcode/skills/steward/references/doc-pipeline/`：`docs-new` / `docs-review` 会引用，需要模板时把该目录拷到 `<目标仓库>/.agents/skills/steward/references/doc-pipeline/`。
 
 **技能内容随仓库更新走**：`project-lifecycle` v1.1.0 起把 DSH 侧的「文档就绪硬门」通用化为 harness 无关口径（声明范围 → 机检 → 独立评审 → 签发就绪凭据），另三个纪律技能去掉宿主专有字段名——任意 harness 读到的都是纯指令，不含宿主脚本 / 配置字段 / 阶段目录树。
 
@@ -174,10 +188,10 @@ New-Item -ItemType Directory -Force "$dst" | Out-Null
 
 ## English
 
-Steward is a role-based engineering team plugin for MiniMax. The lead agent acts as Tech Lead, decomposes work into a task DAG with file ownership, and dispatches PM / architect / backend & frontend devs / QA / browser tester / reviewer subagents. Release 1.5.0 covers feature delivery with subagent / inline execution modes, the B0-B3 bug track, plan-only mode, the maintenance loop, takeover (T1 generation + first health scan), the evolution loop (architecture drift / duplication / refactor-ratio checks, codemod planning), on-demand T3 docs, the first-principles clarification kernel, the full docTier=3 documentation pipeline (seven-phase tree + 19 template types + naming guard / doc checks), the using-steward skill router, browser evidence contract, learning loop, trusted-change gates with a retry budget, and the maintenance health dashboard.
+Steward is a role-based engineering team plugin for MiniMax. The lead agent acts as Tech Lead, decomposes work into a task DAG with file ownership, and dispatches PM / architect / backend & frontend devs / QA / browser tester / reviewer subagents. Release 1.6.0 covers feature delivery with subagent / inline execution modes, the B0-B3 bug track, plan-only mode, the maintenance loop, takeover (T1 generation + first health scan), the evolution loop (architecture drift / duplication / refactor-ratio checks, codemod planning), on-demand T3 docs, the first-principles clarification kernel, the full docTier=3 documentation pipeline (seven-phase tree + 19 template types + naming guard / doc checks), the using-steward skill router, browser evidence contract, learning loop, trusted-change gates with a retry budget, and the maintenance health dashboard.
 
 The bundle ships **11 skills**: `steward:steward` (Tech Lead workflow), `steward:agent-settings` (subagent model config), `steward:steward-visualizer` (optional GenUI views: task DAG, defect triage, maintenance health), `steward:inline` / `steward:docs` (on-demand splits of the main skill), `steward:docs-governance` (document governance with local `docs-gate` / `doc-snapshot` gates), `steward:project-lifecycle` (the harness-agnostic lifecycle skill), `steward:using-steward` (router), plus `steward:systematic-debugging` / `steward:tdd` / `steward:verification-before-completion`.
 
 Trigger: the `UserPromptSubmit` hook loads the skill when the input contains "开发团队", "开发小组", or "Steward". Install by copying `minimax/` into `%USERPROFILE%\.minimax\plugins\steward\`. Local plugins are scanned when a session starts and are not hot-reloaded into a running session — a newly installed plugin becomes available from the next new session (restart MiniMax Code to pick it up immediately).
 
-Version: 1.5.0 · License: MIT · Copyright (c) 2026 Lin
+Version: 1.6.0 · License: MIT · Copyright (c) 2026 Lin

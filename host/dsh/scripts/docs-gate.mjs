@@ -67,6 +67,8 @@ const INDEX_TITLE = '### 归档与快照索引（脚本维护，勿手写）';
 const INDEX_TABLE_HEAD = ['| 文件 | 类别 | 状态 |', '|---|---|---|'];
 
 const EXCLUDE_SEGMENTS = new Set([
+  '.venv',
+  '.agents',
   '.git',
   '.steward',
   '.zcode',

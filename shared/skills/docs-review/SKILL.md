@@ -1,12 +1,12 @@
 ---
 name: docs-review
-description: Steward 文档入口（DSH）· 审查文档与闭环。触发语「审查文档」「文档评审」「检查文档闭环」「文档齐了吗」「先看看文档能不能开工」。派 reviewer 全新实例（干净上下文、只读）按阶段门禁逐份评审，结论落 docs/07-治理/评审记录/ 并写机读块，通过后跑 docs-ready approve 签发收据；不通过则回 docs-new / docs-takeover / docs-feature 补齐后重审。Use when the seven-phase documents need independent review, or when the readiness gate must be re-checked before implementation.
+description: Steward 文档入口 · 审查文档与闭环。触发语「审查文档」「文档评审」「检查文档闭环」「文档齐了吗」「先看看文档能不能开工」。派 reviewer 全新实例（干净上下文、只读）按阶段门禁逐份评审，结论落 docs/07-治理/评审记录/ 并写机读块，通过后跑 docs-ready approve 签发收据；不通过则回 docs-new / docs-takeover / docs-feature 补齐后重审。Use when the seven-phase documents need independent review, or when the readiness gate must be re-checked before implementation.
 ---
 
 # 文档入口 · 审查与闭环（docTier=3）
 
 > 本入口负责**独立评审 + 签发收据**；写文档在 `docs-new` / `docs-takeover` / `docs-feature`，规范在 `docs-rules`。评审人只读，落盘由你（Lead）做——这是本入口最容易作弊的地方，纪律在最后。
-> 脚本路径约定：`<插件>` = 本技能所在插件包根目录（技能文件向上两级）。
+> 脚本路径约定：`<插件>` = 技能文件向上两级的根目录（插件包根；纯技能投放形态即 `.agents/`）。
 
 ## 0. 对象与材料
 
@@ -24,25 +24,26 @@ node <插件>/scripts/docs-ready.mjs <root> check --plan <工件>/03-plan.json -
 
 ## 1. 派单（reviewer 全新实例，干净上下文）
 
+用宿主的子代理派发机制派 `reviewer` **全新实例**（DSH：`steward_dispatch`；ZCode / MiniMax：Agent 工具按 `steward:reviewer` 派发；无子代理的 harness：新开一个只读评审会话代替）。派单 prompt 模板（description=「文档阶段门禁评审」）：
+
 ```
-steward_dispatch(role="reviewer", description="文档阶段门禁评审",
-  prompt="文档评审模式。你只读不改任何文件，也不看实施过程。\n"
-       + "仓库根：<root>；范围声明：<root>/.steward/docs-state.json；文档地图：<root>/docs/README.md。\n"
-       + "评审对象：<阶段列表，如 01-需求 / 02-架构 / 03-契约 / 06-测试 / 07-治理>。\n"
-       + "判据（逐条过，缺证据就标 blocking）：\n"
-       + "① 阶段产物齐不齐、是不是空壳；② 同一数字/口径在跨文档间是否一致（实体数/端点/FR/FP/AC/参数值）；\n"
-       + "③ FR↔FP 追溯无孤儿；④ AC 可测且覆盖 FR；⑤ 契约与数据模型/Schema 一致；\n"
-       + "⑥ 页面布局稿逐页可落地（有 UI 时）；⑦ 黄金集期望值写死数字边界；\n"
-       + "⑧ na 的阶段理由站得住（不成立就是 blocking）。\n"
-       + "输出：结论先行（可 / 修复后可 / 不可）→ 机械修复项（file:line + 修法）→ 需拍板项（只列不私改）→ 关键数字清点。\n"
-       + "结尾单行写：RESULT=approved|changes-requested blocking=<数字>")
+文档评审模式。你只读不改任何文件，也不看实施过程。
+仓库根：<root>；范围声明：<root>/.steward/docs-state.json；文档地图：<root>/docs/README.md。
+评审对象：<阶段列表，如 01-需求 / 02-架构 / 03-契约 / 06-测试 / 07-治理>。
+判据（逐条过，缺证据就标 blocking）：
+① 阶段产物齐不齐、是不是空壳；② 同一数字/口径在跨文档间是否一致（实体数/端点/FR/FP/AC/参数值）；
+③ FR↔FP 追溯无孤儿；④ AC 可测且覆盖 FR；⑤ 契约与数据模型/Schema 一致；
+⑥ 页面布局稿逐页可落地（有 UI 时）；⑦ 黄金集期望值写死数字边界；
+⑧ na 的阶段理由站得住（不成立就是 blocking）。
+输出：结论先行（可 / 修复后可 / 不可）→ 机械修复项（file:line + 修法）→ 需拍板项（只列不私改）→ 关键数字清点。
+结尾单行写：RESULT=approved|changes-requested blocking=<数字>
 ```
 
 要求：**不把实施上下文、历史结论塞给它**；评审员只认文档现状与判据。
 
 ## 2. 结论落盘（Lead 做，不许篡改）
 
-写 `docs/07-治理/评审记录/评审记录-YYYYMMDD-<主题>.md`（`docs-gate` G4 只允许这个子目录），结构照 `references/doc-pipeline/templates/REVIEW-RECORD.md`：结论先行 → 机械修复项表（`file:line` + 修法 + 状态）→ 需拍板项表（只列不私改）→ 关键数字清点 → 遗留开放项（只引 `执行步骤.md` §三 台账，不复制）。
+写 `docs/07-治理/评审记录/评审记录-YYYYMMDD-<主题>.md`（`docs-gate` G4 只允许这个子目录），结构照 `skills/steward/references/doc-pipeline/templates/REVIEW-RECORD.md`：结论先行 → 机械修复项表（`file:line` + 修法 + 状态）→ 需拍板项表（只列不私改）→ 关键数字清点 → 遗留开放项（只引 `执行步骤.md` §三 台账，不复制）。
 
 文件末尾追加**机读块**（`docs-ready approve` 只认这个）：
 
@@ -65,7 +66,7 @@ node <插件>/scripts/docs-ready.mjs <root> approve --review docs/07-治理/评�
 ```
 
 - 不通过：把 `changes-requested` + blocking 清单回派给写文档的入口（`docs-new` / `docs-takeover` / `docs-feature`），改完**重新评审**（不复用上轮结论），再走本步。
-- 签发后把收据路径和结论向用户汇报；此后可派 `backend-dev` / `frontend-dev`。
+- 签发后把收据路径和结论向用户汇报；此后可派 `backend-dev` / `frontend-dev`——宿主有派发守卫就配成硬拦（DSH 的 `steward_dispatch` 内建校验、ZCode 的 PreToolUse 守卫），没有守卫机制时由 Lead 核对收据后再派发。
 
 ## 4. 出口判据
 

@@ -1,14 +1,14 @@
 ---
 name: docs-governance
-description: Steward 文档治理（DSH，docTier=3 增量层）。当项目文档越写越长需要拆分、评审记录堆在 07-治理、或要给需求文档等基线文档做版本快照与溯源时加载：活/记录/基线三类文档分治、体积预算与 hub-and-spoke 拆册、frontmatter 读契约（always/dir/task/on-demand）、07-治理内部分层与归档轮转、history/ 版本快照与修订记录溯源链，以及 docs-gate / doc-snapshot 本地门禁。Use when documents outgrow their budgets, reviews pile up under 07-governance, or a baseline document needs versioned snapshots and traceability.
+description: Steward 文档治理（docTier=3 增量层）。当项目文档越写越长需要拆分、评审记录堆在 07-治理、或要给需求文档等基线文档做版本快照与溯源时加载：活/记录/基线三类文档分治、体积预算与 hub-and-spoke 拆册、frontmatter 读契约（always/dir/task/on-demand）、07-治理内部分层与归档轮转、history/ 版本快照与修订记录溯源链，以及 docs-gate / doc-snapshot 本地门禁。Use when documents outgrow their budgets, reviews pile up under 07-governance, or a baseline document needs versioned snapshots and traceability.
 ---
 
 <!-- 由 host/dsh/build.mjs 从 shared/ + host/dsh/ 生成，请勿手改；改源后重跑 node host/dsh/build.mjs。 -->
 
-# Steward · 文档治理（DSH）
+# Steward · 文档治理
 
 > **与文档入口的分工**：`docs-new` / `docs-takeover` / `docs-feature` 管七阶段文档怎么**建与补**（PRD/FRD/架构/契约/页面/测试/治理，写作规范在 `docs-rules`），`docs-review` 管独立评审与收据；本技能管树建起来之后**怎么别长成屎山**——拆分、归档、版本、读契约、门禁。两者叠加使用，本技能是增量层，不替换入口技能。
-> **宿主边界**：本技能正文是 DSH 侧实现。ZCode / MiniMax 侧与通用 harness 技能各自单独实现（语义对齐、措辞可异）；不要为了「统一」去改 `shared/`、`zcode/`、`host/zcode/`、`host/minimax/`——DSH 构建器只读引用它们。
+> **宿主边界**：本技能是宿主无关的共享实现（也是通用技能投放集的成员）；各宿主包可有语义对齐、措辞各异的覆盖实现，以各自包内正文为准。
 > **不动七阶段编号**：本技能不给 docs 加第八个阶段目录，只给 `07-治理/` 加内部分层、给各基线域加 `history/` 快照区。
 
 ## 0. 三句话总纲
@@ -205,9 +205,9 @@ node <插件>/scripts/docs-gate.mjs . check
 
 顺序不可省：**先快照再改口径**（快照存的是旧基线）；幂等，重复执行输出 `skip`。快照文件**禁止手改**——`manifest.json` 哈希会立刻报 G8。
 
-## 9. 本地门禁（DSH 侧脚本）
+## 9. 本地门禁（随包脚本）
 
-两个脚本随插件包提供（`<插件>/scripts/`），纯 Node 零依赖，在目标仓库根用绝对路径运行。
+两个脚本随插件包或投放目录提供（`<插件>/scripts/`），纯 Node 零依赖，在目标仓库根用绝对路径运行。
 
 | 脚本 | 作用 | 何时跑 |
 |---|---|---|

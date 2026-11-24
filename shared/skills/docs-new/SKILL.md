@@ -1,12 +1,12 @@
 ---
 name: docs-new
-description: Steward 文档入口（DSH）· 新建项目。触发语「新建项目」「从零开始」「初始化七阶段文档」「新项目先把文档搭起来」。只在 docTier=3 时适用：建 01-07 七阶段文档树、按 PRD→FRD→架构→契约→页面→测试→治理 顺序产出，跑 docs-ready 闭环机检、docs-review 独立审查，签发收据后 backend-dev / frontend-dev 才允许派发。Use when starting a brand-new project that needs the full seven-phase documentation baseline before any implementation.
+description: Steward 文档入口 · 新建项目。触发语「新建项目」「从零开始」「初始化七阶段文档」「新项目先把文档搭起来」。只在 docTier=3 时适用：建 01-07 七阶段文档树、按 PRD→FRD→架构→契约→页面→测试→治理 顺序产出，跑 docs-ready 闭环机检、docs-review 独立审查，签发收据后 backend-dev / frontend-dev 才允许派发。Use when starting a brand-new project that needs the full seven-phase documentation baseline before any implementation.
 ---
 
 # 文档入口 · 新建项目（docTier=3）
 
 > 本入口负责**从零**建立七阶段文档基线；接手存量用 `docs-takeover`，单个功能或需求变更用 `docs-feature`，审查用 `docs-review`。写作规范、SSOT 地图、联动表与模板索引在 `docs-rules`，本技能只管流程与出口。
-> 脚本路径约定：`<插件>` = 本技能所在插件包根目录（技能文件向上两级）。命令都在**目标项目根**跑。
+> 脚本路径约定：`<插件>` = 技能文件向上两级的根目录（插件包根；纯技能投放形态即 `.agents/`）。命令都在**目标项目根**跑。
 
 ## 0. 前置检查（不做完别往下）
 
@@ -38,7 +38,7 @@ node <插件>/scripts/docs-gate.mjs <root> init                  # 07 分层（a
 
 ## 3. ① 需求（PRD → FRD）
 
-- 模板：`references/doc-pipeline/templates/PRD.md` / `FRD.md`（在本技能同级 `skills/steward/references/`；先读 `doc-pipeline/README.md` §3.1，不凭记忆写）。
+- 模板：`skills/steward/references/doc-pipeline/templates/PRD.md` / `FRD.md`（随 steward 技能分发，投放形态需一并拷贝该目录；先读 `doc-pipeline/README.md` §3.1，不凭记忆写）。
 - PRD：背景痛点（可量化）/ ≥3 条数字目标 / In-Out 与分期批次 / 角色权限矩阵 / FR 编号 / AC / 第一性原理四问。
 - FRD：FR→FP 追溯总表 / 字段与校验 / 规则顺序 / 状态流转 / 权限与数据范围 / 异常与错误码号段 / AC↔GT 预留。
 - 门禁：PRD 能让业务方判「做不做、先做哪批」；FRD 能让研发直接建实体端点、测试直接写字段级用例；**FR↔FP 无孤儿**（`docs-ready check` 会给 `W-TRACE-FR`，`--strict` 升 error，收口到 0）。
@@ -73,7 +73,7 @@ node <插件>/scripts/docs-ready.mjs <root> check --plan <工件>/03-plan.json  
 node <插件>/scripts/docs-ready.mjs <root> approve --review docs/07-治理/评审记录/评审记录-YYYYMMDD-<主题>.md
 ```
 
-3. 收据 `ok:true` 后 `steward_dispatch` 才放行 `backend-dev` / `frontend-dev`；`architect` / `reviewer` / `qa-engineer` 一直可派（要留人补文档和评审）。
+3. 收据 `ok:true` 后才允许派发 `backend-dev` / `frontend-dev`——宿主有派发守卫就配成硬拦（DSH 的 `steward_dispatch` 内建校验、ZCode 的 PreToolUse 守卫），没有守卫机制时由 Lead 核对收据后再派发；`architect` / `reviewer` / `qa-engineer` 一直可派（要留人补文档和评审）。
 
 ## 8. 出口判据
 
