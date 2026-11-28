@@ -24,7 +24,7 @@
 
 ## 2. CR 的完整定义
 
-**路径**：`docs/07-治理/变更/CR-YYYYMMDD-<ascii-slug>.md`。日期 + slug 免取号；ASCII slug 保证跨 harness、终端与 grep 稳定，中文标题放 `title`。**文件名即 id，不设 `id` 字段**（双写必漂移）。
+**路径**：`docs/07-治理/变更/CR-YYYYMMDD-<ascii-slug>.md`。日期 + slug 免取号；ASCII slug 保证跨 harness、终端与 grep 稳定，中文标题放 `title`。**文件名即 id，不设 `id` 字段**（双写必漂移）。`变更/` 下除 `archive/` 外不允许子目录——放进子目录的 CR 会逃逸 G12，直接报 `E-CR-SUBDIR`。
 
 T2 项目没有 `docs/` 树时，`tmp/<run>/01-approval … 05-record` 就是变更信封；升级到 T3 时把其中结论落成 CR，run 目录仍留在 `tmp/`，两边不互为副本。
 

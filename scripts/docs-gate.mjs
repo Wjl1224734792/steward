@@ -20,7 +20,7 @@
  *   G9  现版版本不得与同域 history/ 快照版本重复
  *   G10 修订表「依据」列（第 4 列）非空且可解析到现存文件（warning；--strict 时空值升 error）
  *   G11 03-plan.json 每个 task 的 docsRead 为字符串数组且路径存在（docTier=3 时不得为空）
- *   G12 变更记录（CR）frontmatter / 引用 / 证据 / 索引同步；M/L 的 done 必须有 kind=change 且 approved、blocking=0 的评审（docs/07-治理/变更/ 存在时）
+ *   G12 变更记录（CR）frontmatter / 引用 / 证据 / 索引同步；M/L 的 done 必须有 kind=change 且 approved、blocking=0 的评审；变更/ 下除 archive/ 外不允许子目录（docs/07-治理/变更/ 存在时）
  *
  * init：建 docs/07-治理/{adr,评审记录,变更}/、开放项/评审状态/ADR-索引/变更索引骨架、docs/01..06/history/ 骨架、
  *       docs/README.md（含自动区块标记）与空基线。幂等：已存在一律 skip，绝不覆盖既有内容。
@@ -602,6 +602,13 @@ function runCheck(root, tier, tierSource, budgets, baselineRel, strict) {
 
   // ---- G12 变更记录（CR） -------------------------------------------------
   if (existsSync(join(root, CR_DIR))) {
+    // 变更/ 下只允许顶层 CR 与 archive/；其他子目录会让 CR 逃逸 frontmatter / 证据 / 评审 / 索引检查。
+    for (const entry of safeReaddir(join(root, CR_DIR))) {
+      if (entry.name === 'archive' || !entry.isDirectory() || entry.isSymbolicLink()) continue;
+      add('error', 'G12', `E-CR-SUBDIR：变更/ 下只允许 archive/ 子目录；CR 必须放顶层（发现 变更/${entry.name}/）`, {
+        file: `${CR_DIR}/${entry.name}`,
+      });
+    }
     const changes = scanChanges(root);
     stats.changes = changes.length;
     for (const change of changes) {

@@ -2,13 +2,31 @@
 
 本仓库所有用户可见变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [3.2.1] - 2026-11-28
+
+v3.2.0 独立终审的 non-blocking 修复（blocking 0）。闭环补强：堵住 CR 放进 `变更/` 子目录即可跳过 G12 的路径；锁定 `size` 缺省 = M。
+
+### Fixed
+
+- **G12 拒绝 `变更/` 下非 `archive/` 子目录**（`E-CR-SUBDIR`）：此前 `scanChanges` 只扫顶层，子目录里的 CR 不查 frontmatter / 证据 / 评审 / 索引，是唯一一条「不做评审也能 done」的完整逃逸路径。
+- **补测试锁定 `size` 缺省 = M**：省略 `size` 的 `done` CR 必须挂评审，防止把兜底改成 S 后门禁静默失效。
+- **`CHANGE-RECORD.md`**：`size` 与 `review` 注释同步「省略 = M」、多路径、`kind=docs|change`、`approved/blocking=0`。
+- **`CHANGELOG` / `documentation.md`**：「存量文件不报错」改为「文件本身不报错；`docs/README` 残留的索引行要跑一次 `docs-gate fix` 去掉，否则 G5 报不一致」。
+- **根 `AGENTS.md`**：显式声明本仓库不设 `docs/07-治理` 台账，审查层由独立评审代理 + `tests/` + `CHANGELOG` 承担。
+
+### Changed
+
+- **`project-lifecycle` 1.5.0 → 1.5.1**。
+
+- **回退**：`git revert v3.2.1`。
+
 ## [3.2.0] - 2026-11-28
 
 **责任层义务卡 + 评审收敛：M/L 变更在 `done` 前必须有 `kind=change` 的独立评审，`blocking=0` 且最近连续两轮无新增。** 同时砍掉 `评审记录/README.md` 这个纯冗余索引，并把「落档三问」写进文档治理。层是义务包不是流水线：单代理按默认顺序全担，多代理 / 多 harness 按卡组装，缺省必须显式。
 
 ### Added
 
-- **`project-lifecycle/references/layers.md`**（九节）：九层义务卡（需求 / 决策 / 规划 / 执行 / 测试 / 审查 / 治理 + 可选交付 / 维护），每张卡给触发、必读、产出、交接物、禁止、门禁；六条不变量；单代理默认顺序与兜底；多代理 / 多 harness 组装；severity 分级（critical/high = blocking）、判别证据（红先 / 回退验证）、轮次与终止（连续两轮无新增）、升级阀（第 3 轮转设计裁决）、外部 SOP 接线与边界。
+- **`project-lifecycle/references/layers.md`**（§0–§7）：九层义务卡（需求 / 决策 / 规划 / 执行 / 测试 / 审查 / 治理 + 可选交付 / 维护），每张卡给触发、必读、产出、交接物、禁止、门禁；六条不变量；单代理默认顺序与兜底；多代理 / 多 harness 组装；severity 分级（critical/high = blocking）、判别证据（红先 / 回退验证）、轮次与终止（连续两轮无新增）、升级阀（第 3 轮转设计裁决）、外部 SOP 接线与边界。
 - **`REVIEW-RECORD.md`**：Findings 表（severity / 位置 / 根因 / 处置 / 判别证据）+ 轮次表；机读块加 `kind: docs|change`；`blocking` 等于未决 critical+high 数。
 - **G12 评审门禁**：M/L 的 `done` 必须有 `kind=change` 且 `approved` / `blocking=0`；`affects=spec` 的 `approved` 必须有 `kind=docs`；`review` 支持逗号分隔多路径；新错误码 `E-CR-REVIEW-KIND` / `E-CR-REVIEW-BLOCK`。
 
@@ -22,7 +40,7 @@
 
 ### Removed
 
-- **`docs/07-治理/评审记录/README.md`**：`docs-gate init` 不再创建；`docs/README` 自动区块与 `doc-check` 不再索引 / 要求它。存量文件不报错、不删除，可手工移除。
+- **`docs/07-治理/评审记录/README.md`**：`docs-gate init` 不再创建；`docs/README` 自动区块与 `doc-check` 不再索引 / 要求它。存量文件不报错、不删除，可手工移除；升级后跑一次 `docs-gate fix` 去掉 `docs/README` 里残留的索引行，否则 G5 会报一次不一致（v3.2.1 已注明）。
 
 ### Compatibility
 

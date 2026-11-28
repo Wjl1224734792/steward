@@ -498,6 +498,24 @@ test('G12 exempts size S from the change review gate', (t) => {
   assert.equal(res.code, 0, res.out);
 });
 
+test('G12 rejects a CR hidden in a 变更 subdirectory', (t) => {
+  const root = cleanProject(t);
+  write(root, `${GOV}/变更/2026/CR-20261128-hidden.md`, crBody({ status: 'done', size: 'M' }));
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check']);
+  assert.equal(res.code, 1, res.out);
+  assert.match(res.out, /E-CR-SUBDIR/);
+});
+
+test('G12 defaults an omitted size to M and requires review', (t) => {
+  const root = cleanProject(t);
+  addCr(root, 'CR-20261128-nosize', { status: 'done', size: '' });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check']);
+  assert.equal(res.code, 1, res.out);
+  assert.match(res.out, /size=M 且 status=done 时必须挂 review/);
+});
+
 test('fix does not index a stale 评审记录/README.md', (t) => {
   const root = cleanProject(t);
   write(root, `${GOV}/评审记录/README.md`, '# 评审记录索引\n\n| 日期 | 主题 | 结论 | 文件 |\n|---|---|---|---|\n');

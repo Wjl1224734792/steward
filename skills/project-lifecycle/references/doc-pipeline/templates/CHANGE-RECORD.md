@@ -12,14 +12,14 @@ type: feature              # feature | bug | chore | refactor | migration
 affects: impl              # spec = 改动需求/契约/数据/页面口径/测试方案（必须过就绪门禁）；impl = 纯实现
 status: proposed           # proposed | approved | doing | blocked | done | dropped
 priority: P2               # P0 | P1 | P2 | P3
-size: M                    # S | M | L（S 不建单）
+size: M                    # S | M | L（S 不建单；省略 = M，M/L 的 done 需 kind=change 评审）
 updated: YYYY-MM-DD
 # 以下按需填写：
 # owner: <人/代理>
 # batch: <PRD 批次号>
 # depends: CR-YYYYMMDD-<slug>, CR-YYYYMMDD-<slug>
 # spec: docs/03-契约/API.md#POST-/orders, docs/06-测试/黄金集.md#GT-12
-# review: docs/07-治理/评审记录/评审记录-YYYYMMDD-<主题>.md
+# review: <逗号分隔的评审记录路径>  # affects=spec 至少一条 kind=docs；M/L 的 done 至少一条 kind=change，且全部 approved/blocking=0
 # blocked_by: OP-NN | CR-YYYYMMDD-<slug> | <外部依赖>
 # tracker: "#123"
 ---

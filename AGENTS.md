@@ -55,3 +55,4 @@ node install.mjs --user
 - 改了技能正文 → 在 `tmp/` 演练目录跑过 `node install.mjs --dest <演练目录> --check` 无差异。
 - 改了 `scripts/` → `node --test tests/docs-gate.test.mjs tests/docs-ready.test.mjs` 全绿。
 - 行为 / 契约变化同步对应 `SKILL.md` 与 `CHANGELOG.md`。
+- 本仓库不设 `docs/07-治理` 台账（显式缺省）：审查层由独立评审代理 + `tests/` + `CHANGELOG` 承担；M/L 变更的评审结论与证据落在 `CHANGELOG`。
