@@ -2,6 +2,23 @@
 
 本仓库所有用户可见变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2.0.1] - 2026-11-28
+
+发布后审查（独立 reviewer 终审）的修订，无行为破坏：
+
+### Fixed
+
+- **技能正文不再引用已删除脚本**：`verification-before-completion`、`scripts/templates/t3/TEST-PLAN.md`、`doc-pipeline/templates/{04-EVIDENCE,TEST-PLAN,README}.md` 里的 `verify.mjs` 全部改为「项目自己的门禁命令」；`doc-pipeline/PROVENANCE.md` 的 `validate-plan.mjs` / `steward:tdd` 同步中性化。
+- **`docs-governance` 去残留**：删除「各宿主包可有覆盖实现，以各自包内正文为准」的假声明；§9「随包脚本」改为「随投放集分发」；§10 治理归属里的角色名册（pm / architect / dev / reviewer / Lead / inline）全部改为通用口径（当前代理 / 全新上下文评审实例 / 有子代理就派）。
+- **`docs-review` 术语**：`Lead` → 当前代理；`03-plan.json` 标注为可选（没有计划文件就用任务单）。
+- **模板件数更正**：README / README.en / `skills/AGENTS.md` 的「33 件模板」改为实际值 **22 件**。
+- **发布物去个人信息**：`doc-pipeline/PROVENANCE.md` 与 `doc-pipeline/README.md` 里的本机绝对路径改为中性的来源描述；删除「MiniMax 侧由 build.mjs 单向同步」等已失效的维护指令。
+
+### Changed
+
+- **`install.mjs` 更安全**：`--dest` 指向不存在的目录时默认拒绝（exit 2），需显式 `--create`；`--only` 里写错的技能名会告警并列出可用名字，不再静默丢弃；目标仓库的 `AGENTS.md`（仓库自身 wiki 页）不随投放复制；投放标记文件每次重写，增量安装后技能列表不再陈旧。
+- **测试**：`tests/install.test.mjs` 补 2 例（`--dest` 不存在需 `--create`、`--only` 未知名字告警 + wiki 页不投放），共 51 例。
+
 ## [2.0.0] - 2026-11-28
 
 **破坏性重构：仓库从「三宿主插件」转为「通用 Agent Skills 投放集」。** 之前的所有插件形态（ZCode / MiniMax / DSH 三个宿主包、角色流水线、斜杠命令、hooks、规划与 Bug 门禁、构建器与槽位渲染）全部移除；仓库只保留技能正文、它们必需的门禁脚本与模板，以及一个投放器。

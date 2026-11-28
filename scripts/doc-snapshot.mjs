@@ -16,7 +16,7 @@
  *   8. 调同目录 docs-gate.mjs <root> fix 重写 docs/README.md 自动索引区块（脚本缺失/失败只提示不崩）。
  *   9. 输出摘要（快照路径、现版新版本、manifest 条目、下一步）。
  *
- * 幂等（Lead 拍板判据）：现版 frontmatter version 已等于 --next，且既有快照的 manifest sha256 与磁盘实际一致
+ * 幂等判据：现版 frontmatter version 已等于 --next，且既有快照的 manifest sha256 与磁盘实际一致
  *   （manifest 缺该条时退化为「快照含 status: archived 且 superseded-by 指向存在文件」）→ 输出 skip、退出 0、不改任何文件。
  * 快照不可变：已存在但校验不通 → 退出 1，提示人工确认后删除重做（禁止手改快照）。
  *

@@ -50,7 +50,7 @@
 - **T2 受理**：`01-REQUIREMENT.md` 是 Stage 0 的落盘模板；M/L/二义需求先过第一性原理四问与最多 3 个 P0 提问预算（技能 Stage 0.1），S 级不追问、直接按默认推进。
 - **PRD/FRD 的验收条目**最终收敛到 `02-spec.md` 的 AC，由 `docs-ready check` 机检；模板里的 AC 只做来源追溯，不另立第二套验收口径。
 - **PAGE-LAYOUT 的验收脚本**交给浏览器验收环节，判定证据写 `browser-evidence.json`；四项证据（入口/观察/截图/对照基准 + 工具）是该文件的补充检查清单。
-- **TEST-PLAN 的门禁**用 `verify.mjs`（`--repeat` 查 flaky）；不要另写 门禁配置。
+- **TEST-PLAN 的门禁**用项目自己的命令（flaky 用重复运行确认）；不要另写一套门禁配置。
 - **DEPLOYMENT 的「本地门禁清单」**只列本地命令（lint/typecheck/test/build），不生成 `.github/workflows`；需要提交前拦截时用可选 git hook。
 - **PRE-COMMIT-CHECKLIST 的「落门禁」**指本地脚本/lint，不是 CI（对比说明）。
 - **T2 变更包**目录是 `tmp/<run>/`；`04-EVIDENCE.md` / `05-RECORD.md` 在交付时落盘。

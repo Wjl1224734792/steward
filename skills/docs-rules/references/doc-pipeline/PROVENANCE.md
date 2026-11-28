@@ -2,17 +2,16 @@
 
 ## 来源
 
-- 源路径：`C:\Users\12247\Desktop\skills\eng-doc-pipeline`
-- 变体：Desktop canonical（与 `E:\CodeStore\有灵\.agents\skills\eng-doc-pipeline`、AIOS、demo、明德AIERP 的副本逐字节相同）
+- 源：早期本地 `eng-doc-pipeline` 技能（Desktop 快照，2026-10-28）
+- 变体：当时多个项目的副本逐字节相同（canonical 快照）
 - 快照日期：2026-11-06；源文件 mtime 2026-10-28 17:53
 - 源规模：`SKILL.md` 37,796 B / 336 行；`references/` 7 个文件 + `templates.md` 691 行 / 37,507 B；`assets/coding-guidelines-baseline.md` 42,468 B / 677 行；`locales/` 2 个文件
 - 吸收范围：8 个 references（`templates.md` 拆为 `templates/`）、assets 基线、naming guard 规则与脚本
 
 ## 目标
 
-- `zcode/skills/steward/references/doc-pipeline/`（双宿主共享，按需加载；build.mjs 单向同步到 minimax/）
-- `zcode/scripts/doc/`（双宿主共享，本地脚本；build.mjs 单向同步到 minimax/）
-- MiniMax 侧于 1.6.0 同步（build.mjs 从本目录单向同步 `references/doc-pipeline/` 与 `scripts/doc/`）
+- `skills/docs-rules/references/doc-pipeline/`（本仓库当前位置；v2.0.0 起随 `docs-rules` 技能分发）
+- `scripts/doc/`（脚本与模板的当前所在；投放后为目标仓 `.agents/scripts/doc/`）
 
 ## 计划内改编
 
@@ -24,7 +23,7 @@
 6. **可靠性排序**：原 `agents-files.md` §1 与 SKILL §6.3 不一致；统一为「本地门禁 > 可选 pre-commit hook > lint/tsc > 根 AGENTS 红线 > 子目录 AGENTS > `.agents/rules` > 本库 > docs 散文」。
 7. **T0 行数**：原 ≤300 行 → Steward ≤100 行（溢出进 `.agents/rules/`）；同步 hub / `agents-files.md` / `coding-standards.md`。
 8. **T1/T3 分工**：T1 `docs/project/` 只放摘要 + 链接；深正文进 `docs/01..07`；新增 `templates/04-EVIDENCE.md` / `templates/05-RECORD.md` 对齐 T2 变更包。
-9. **去重**：TDD 指向 `steward:tdd`；T1 扫描指向 `take-over.mjs`；AC 收敛到 `02-spec.md` + `validate-plan.mjs`；测试门禁指向 `verify.mjs`。
+9. **去重**：TDD 指向 `tdd` 技能；T1 扫描指向 `take-over.mjs`；AC 收敛到 `02-spec.md` + `docs-ready check`；测试门禁用项目自己的命令。
 10. **命名守卫**：规则与基线语义保留；脚本提取为插件 `scripts/doc/guard-naming.mjs`（CLI `<root>`、`--init`、`--json`、误伤保护）；`naming-guard.md` 保留项目内参考实现并注明以插件脚本为准。
 11. **需求澄清内核（双宿主）**：Stage 0.1 吸收「第一性原理四问 + 最多 3 个 P0 提问预算」；新增 `templates/01-REQUIREMENT.md`。**不引入** AFC 分支的「强制先问后写」硬门槛，S 级不追问。
 12. **包内文件名 ASCII 化**：MiniMax Plugin V1 的包路径契约要求**包内路径全为 ASCII**（`validatePluginPortablePath` → `NON_PORTABLE_PATH`，路径段须匹配 `^[A-Za-z0-9._-]+$`），中文文件名会让**整个包被拒绝载入**（表现为插件列表里看不到它）。故 `assets/通用编程规范与指南.md` → `assets/coding-guidelines-baseline.md`；正文标题保持中文，内容不变。ZCode 侧同源改名。
@@ -40,4 +39,4 @@
 - 19 个模板按源 `templates.md` 的 `##` 模板段逐一拆分；正文保留，仅加 Steward 适配说明与模板头。
 - 7 个散装 reference 保留原结构与正文；差异仅限上述改编规则。
 - 已知内部漂移已修：可靠性排序链统一；模板索引从单文件改为目录索引。
-- **后续维护**：本目录是双宿主事实源；外部 `eng-doc-pipeline` 不再作为事实源。MiniMax 侧由 build.mjs 从本目录单向同步，勿手工改副本。
+- 本目录即单一正文源，无外部同步

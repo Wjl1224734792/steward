@@ -1,6 +1,6 @@
 # 工程文档流水线（完整库）
 
-> 来源：`C:\Users\12247\Desktop\skills\eng-doc-pipeline`（Desktop 快照 2026-10-28）。改编明细见 `PROVENANCE.md`。
+> 来源：早期 `eng-doc-pipeline` 技能快照（2026-10-28）；改编明细见 `PROVENANCE.md`。
 >
 > **随技能分发**，按需加载：先读本索引，再按 §3/§5 取模板（`templates/`）；`docTier` < 3 不建深文档树。
 

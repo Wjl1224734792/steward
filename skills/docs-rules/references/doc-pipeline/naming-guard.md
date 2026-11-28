@@ -27,7 +27,7 @@
 
 ## 3. 脚本模板（`scripts/guard-naming.mjs`）
 
-> 实际脚本：插件 `scripts/doc/guard-naming.mjs`（CLI `<root>` + `--baseline` / `--init` / `--force` / `--json`）。下面保留项目内独立版参考实现；两者语义一致，改动以插件脚本为准。
+> 实际脚本：投放目录 `.agents/scripts/doc/guard-naming.mjs`（CLI `<root>` + `--baseline` / `--init` / `--force` / `--json`）。下面保留项目内独立版参考实现；两者语义一致，改动以投放集脚本为准。
 
 ```js
 #!/usr/bin/env node

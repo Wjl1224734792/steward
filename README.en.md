@@ -40,7 +40,7 @@ node .agents/skills/project-lifecycle/scripts/docs-check.mjs <repo-root> snapsho
 | `docs-takeover` | Existing repo: survey, map, fill gaps, receipt | "Take over this repo and backfill the docs" |
 | `docs-feature` | One feature or requirement change: impact scan, touch only affected phases | "Which docs does this change touch?" |
 | `docs-review` | Independent review and closure: fresh-context review, then receipt | "Are the docs ready to start work?" |
-| `docs-rules` | Rules and template library (not an entry point): SSOT map, change-link table, 33 templates | Authoring PRD/FRD/contracts |
+| `docs-rules` | Rules and template library (not an entry point): SSOT map, change-link table, 22 templates | Authoring PRD/FRD/contracts |
 | `docs-governance` | Governance layer: three document classes, size budgets, splitting, read contracts, version snapshots | Docs outgrowing themselves |
 
 ## Install
@@ -48,10 +48,11 @@ node .agents/skills/project-lifecycle/scripts/docs-check.mjs <repo-root> snapsho
 ### One command (recommended)
 
 ```bash
-node install.mjs --dest <target-repo>          # project level → <repo>/.agents/
+node install.mjs --dest <target-repo>            # project level → <repo>/.agents/ (dir must exist)
 node install.mjs --user                        # user level → ~/.agents/
 node install.mjs --dest <target-repo> --only project-lifecycle,tdd
-node install.mjs --dest <target-repo> --check  # diff only, exit 1 when out of sync
+node install.mjs --dest <target-repo> --check    # diff only, exit 1 when out of sync
+node install.mjs --dest <new-dir> --create        # create the target dir explicitly
 ```
 
 Result:
@@ -61,6 +62,8 @@ Result:
 ├── skills/<ten skills>/
 └── scripts/            # docs-ready / docs-gate / doc-snapshot / take-over / doc/ / templates/ / lib/
 ```
+
+(The target repo's own `AGENTS.md` and repo wiki pages are not copied; unknown names in `--only` produce a warning instead of being skipped silently.)
 
 `install.mjs` is idempotent (per-file content compare, skips identical files) and never deletes extra files — it only reports them.
 
@@ -84,6 +87,8 @@ cp -r "$repo"/scripts/* "$dst/scripts/"
 | ZCode | `.agents/skills/`, `~/.agents/skills/`, `.zcode/skills/` | First same-named skill in discovery order wins |
 | DSH | `.agents/skills/`, `~/.agents/skills/` | Native discovery roots |
 | Anything else | that harness's skill directory | If it reads `SKILL.md`, moving the directory is enough |
+
+> The first six rows are each harness's published convention and may change between versions — check their docs; `.agents/skills/` is the path most harnesses currently share.
 
 ## Using the gate scripts
 

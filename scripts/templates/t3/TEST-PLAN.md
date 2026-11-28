@@ -24,6 +24,6 @@
 
 ## 门禁与通过定义
 
-- CI 外的本地门禁：test / lint / typecheck 全绿（verify.mjs exit 0）
+- 本地门禁：test / lint / typecheck 全绿（贴命令与 exit 0 输出）
 - flaky 策略：--repeat 复跑判定，禁止挑绿
 - 覆盖缺口处理：无法自动化的条目 → 转浏览器验收或标注人工检查，不留「未覆盖且无人知」

@@ -8,7 +8,7 @@
 
 | # | 命令 | exit code | 耗时 | 输出文件 / 摘要 |
 |---|---|---|---|---|
-| 1 | `node <plugin>/scripts/verify.mjs run --out <run>/verify-result.json` |  |  |  |
+| 1 | `<项目门禁命令>`（test / lint / typecheck） |  |  |  |
 
 - `--repeat`（如用）：`N` 次，是否 flaky：
 - 失败即失败，原样贴输出；不许用「应该过了」代替。
@@ -17,8 +17,8 @@
 
 | 项 | 结果 |
 |---|---|
-| `verify.mjs baseline record --out <run>/baseline.json` | HEAD / 脏文件 hash： |
-| `verify.mjs baseline check --root <repo> --baseline <run>/baseline.json` | exit code： |
+| 改动前基线：`git rev-parse HEAD` + `git status --porcelain` 记录 | HEAD / 脏文件 hash： |
+| 改动后复核：重跑同一组命令并比对基线 | exit code： |
 | 所有权外 diff | 无 / 清单： |
 | 测试文件 diff 未声明理由 | 无 / 清单： |
 

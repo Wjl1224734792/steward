@@ -5,7 +5,7 @@ description: 文档入口 · 审查文档与闭环。触发语「审查文档」
 
 # 文档入口 · 审查与闭环（七阶段文档树）
 
-> 本入口负责**独立评审 + 签发收据**；写文档在 `docs-new` / `docs-takeover` / `docs-feature`，规范在 `docs-rules`。评审人只读，落盘由你（Lead）做——这是本入口最容易作弊的地方，纪律在最后。
+> 本入口负责**独立评审 + 签发收据**；写文档在 `docs-new` / `docs-takeover` / `docs-feature`，规范在 `docs-rules`。评审人只读，落盘由当前代理做——这是本入口最容易作弊的地方，纪律在最后。
 > 脚本路径约定：`<投放根>` = 技能被投放到的目录（标准形态是目标仓库的 `.agents/`）。
 
 ## 0. 对象与材料
@@ -20,7 +20,7 @@ node .agents/scripts/docs-ready.mjs <root> check --json        # 有任务单/�
    - `.agents/docs-state.json`（范围声明：哪些阶段 required、哪些 na 及理由）
    - `docs/README.md` 文档地图 + `docs/01-需求 … 07-治理` 实际文件清单
    - `docs-rules` 的 §1 七阶段流水线 / §2 SSOT 地图 / §3 各文档必含项（把**判据**抄进派单，别让子代理自己找）
-   - 有的话：`<工件>/02-spec.md`、`<工件>/02-impact.md`、`<工件>/03-plan.json`（可选，有任务单就用）
+   - 有的话：`<工件>/02-spec.md`、`<工件>/02-impact.md`、`<工件>/03-plan.json`（可选；没有计划文件就用任务单）
 
 ## 1. 派单（reviewer 全新实例，干净上下文）
 
@@ -41,7 +41,7 @@ node .agents/scripts/docs-ready.mjs <root> check --json        # 有任务单/�
 
 要求：**不把实施上下文、历史结论塞给它**；评审员只认文档现状与判据。
 
-## 2. 结论落盘（Lead 做，不许篡改）
+## 2. 结论落盘（当前代理做，不许篡改）
 
 写 `docs/07-治理/评审记录/评审记录-YYYYMMDD-<主题>.md`（`docs-gate` G4 只允许这个子目录），结构照 `../docs-rules/references/doc-pipeline/templates/REVIEW-RECORD.md`：结论先行 → 机械修复项表（`file:line` + 修法 + 状态）→ 需拍板项表（只列不私改）→ 关键数字清点 → 遗留开放项（只引 `执行步骤.md` §三 台账，不复制）。
 

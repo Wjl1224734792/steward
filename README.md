@@ -40,7 +40,7 @@ node .agents/skills/project-lifecycle/scripts/docs-check.mjs <仓库根> snapsho
 | `docs-takeover` | 接手存量：盘点 + 落位 + 补缺口 + 收据 | 「接手这个仓库，先补文档」 |
 | `docs-feature` | 单个功能 / 需求变更：影响面扫描 + 只改受影响阶段 | 「这个需求要动哪些文档」 |
 | `docs-review` | 独立评审与闭环：全新上下文实例逐份评审 + 签发收据 | 「文档齐了吗 / 能不能开工」 |
-| `docs-rules` | 规范与模板总库（不是入口）：SSOT 地图、联动表、33 件模板 | 写 PRD/FRD/契约时查规范 |
+| `docs-rules` | 规范与模板总库（不是入口）：SSOT 地图、联动表、22 件模板 | 写 PRD/FRD/契约时查规范 |
 | `docs-governance` | 治理增量层：三类分治、体积预算、拆册、读契约、版本快照 | 「文档越写越长要拆」「评审记录堆成山」 |
 
 ## 安装
@@ -59,6 +59,9 @@ node install.mjs --dest <目标仓库> --only project-lifecycle,tdd
 
 # 只检查差异，不写盘（有差异 exit 1，适合 CI/钩子）
 node install.mjs --dest <目标仓库> --check
+
+# 目标目录还不存在时（新建仓库、演练目录）显式加 --create
+node install.mjs --dest <新目录> --create
 ```
 
 投放结果：
@@ -68,6 +71,8 @@ node install.mjs --dest <目标仓库> --check
 ├── skills/<十个技能>/
 └── scripts/            # docs-ready / docs-gate / doc-snapshot / take-over / doc/ / templates/ / lib/
 ```
+
+（目标仓库自身的 `AGENTS.md` 与仓库 wiki 页不投放；`--only` 里有写错的技能名会给警告，不会静默跳过。）
 
 `install.mjs` 幂等：逐文件比内容，一致就跳过；不删目标侧多余文件（只报告）。
 
@@ -100,6 +105,8 @@ cp -r "$repo"/scripts/* "$dst/scripts/"
 | ZCode | `.agents/skills/`、`~/.agents/skills/`、`.zcode/skills/` | 同名技能按发现顺序首个生效 |
 | DSH | `.agents/skills/`、`~/.agents/skills/` | 原生两条发现根 |
 | 其它 | 按该 harness 的「技能目录」约定 | 只要认 `SKILL.md`，目录搬过去就能用 |
+
+> 下表前六行是各 harness 的公开约定，会随其版本变化——以官方文档为准；`.agents/skills/` 是当前多数 harness 共同支持的路径。
 
 ## 门禁脚本怎么用
 

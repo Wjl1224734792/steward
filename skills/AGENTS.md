@@ -14,7 +14,7 @@
 | `docs-takeover` | 文档入口 · 接手存量：盘点 → 落位 01..07 → 补缺口 → 收据 | `docs-takeover/SKILL.md` | `scripts/take-over.mjs`、`scripts/docs-ready.mjs`、`scripts/doc/doc-check.mjs` | `docs-rules/SKILL.md` |
 | `docs-feature` | 文档入口 · 单个功能或需求变更：影响面 → 只改受影响阶段 | `docs-feature/SKILL.md` | `scripts/docs-ready.mjs` | `docs-rules/SKILL.md` |
 | `docs-review` | 文档入口 · 独立评审与闭环：全新上下文实例逐份评审 + 签发收据 | `docs-review/SKILL.md` | `scripts/docs-ready.mjs` | `docs-rules/references/doc-pipeline/templates/REVIEW-RECORD.md` |
-| `docs-rules` | 文档规范与模板总库（不是入口）：写作规则、SSOT 地图、联动表、33 件模板 | `docs-rules/SKILL.md` | `scripts/doc/doc-init.mjs`、`scripts/doc/guard-naming.mjs` | `docs-rules/references/doc-pipeline/README.md` |
+| `docs-rules` | 文档规范与模板总库（不是入口）：写作规则、SSOT 地图、联动表、22 件模板 | `docs-rules/SKILL.md` | `scripts/doc/doc-init.mjs`、`scripts/doc/guard-naming.mjs` | `docs-rules/references/doc-pipeline/README.md` |
 | `docs-governance` | 文档治理增量层：三类分治、体积预算、拆册、读契约、版本快照、归档轮转 | `docs-governance/SKILL.md` | `scripts/docs-gate.mjs`、`scripts/doc-snapshot.mjs` | `docs-governance/SKILL.md` |
 
 > 投放后脚本路径变成 `.agents/scripts/...`；本表按仓库根相对路径书写，便于机检。

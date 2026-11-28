@@ -57,3 +57,26 @@ test('用法错误 exit 2', () => {
   const r = run([]);
   assert.equal(r.code, 2);
 });
+
+test('--dest 指向不存在的目录时拒绝（需 --create）', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'install-'));
+  const missing = join(dir, 'typo-path');
+  try {
+    const r = run(['--dest', missing]);
+    assert.equal(r.code, 2, '拼错路径应 exit 2 而不是静默建树');
+    assert.match(r.stderr, /--create/);
+    const r2 = run(['--dest', missing, '--create']);
+    assert.equal(r2.code, 0, r2.stdout + r2.stderr);
+    assert.ok(existsSync(join(missing, '.agents', 'skills', 'tdd', 'SKILL.md')));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('--only 有未匹配名字时告警但不失败；仓库 wiki 页不投放', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'install-'));
+  try {
+    const r = run(['--dest', dir, '--only', 'tdd,bogus']);
+    assert.equal(r.code, 0, '部分未知名不应失败');
+    assert.match(r.stderr, /未匹配的技能名.*bogus/);
+    assert.ok(!existsSync(join(dir, '.agents', 'scripts', 'AGENTS.md')), 'scripts/AGENTS.md 是仓库 wiki，不该投放');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
