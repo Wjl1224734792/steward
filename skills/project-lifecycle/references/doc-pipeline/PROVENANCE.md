@@ -1,5 +1,7 @@
 # 来源与改编说明（PROVENANCE）
 
+> 本文记录来源与改编历史，含早期宿主 / 插件名，仅作溯源，不代表当前投放形态（v3.0.0 起随 `project-lifecycle` 分发）。
+
 ## 来源
 
 - 源：早期本地 `eng-doc-pipeline` 技能（Desktop 快照，2026-10-28）
@@ -10,7 +12,7 @@
 
 ## 目标
 
-- `skills/docs-rules/references/doc-pipeline/`（本仓库当前位置；v2.0.0 起随 `docs-rules` 技能分发）
+- `skills/project-lifecycle/references/doc-pipeline/`（本仓库当前位置；v3.0.0 起随 `project-lifecycle` 技能分发，作为其按需加载的规范与模板库）
 - `scripts/doc/`（脚本与模板的当前所在；投放后为目标仓 `.agents/scripts/doc/`）
 
 ## 计划内改编

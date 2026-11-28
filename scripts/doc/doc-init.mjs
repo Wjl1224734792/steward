@@ -74,7 +74,7 @@ ${hasProject
       '- [CHANGELOG](project/CHANGELOG.md)',
       '- [HEALTH](project/HEALTH.md)',
     ].join('\n')
-  : '尚未生成 T1。先运行插件 `scripts/take-over.mjs <root> --write`（或「接手这个项目」）生成 `AGENTS.md` + `docs/project/` 六件，再写 T3 文档。'}
+  : '尚未生成 T1。先运行 `scripts/take-over.mjs <root> --write`（或「接手这个项目」）生成 `AGENTS.md` + `docs/project/` 六件，再写 T3 文档。'}
 `;
 
 const actions = [];

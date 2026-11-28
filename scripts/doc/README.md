@@ -50,8 +50,8 @@ src/legacy/order-w8s4.test.ts
 不做 CI。需要提交前拦截时，在目标仓库 `.git/hooks/pre-commit` 里跑同一组命令：
 
 ```bash
-node <插件>/scripts/doc/doc-check.mjs "$(git rev-parse --show-toplevel)"
-node <插件>/scripts/doc/guard-naming.mjs "$(git rev-parse --show-toplevel)"
+node <投放集根>/scripts/doc/doc-check.mjs "$(git rev-parse --show-toplevel)"
+node <投放集根>/scripts/doc/guard-naming.mjs "$(git rev-parse --show-toplevel)"
 ```
 
 hook 是可选的；核心门禁始终是本地脚本本身。
@@ -60,14 +60,14 @@ hook 是可选的；核心门禁始终是本地脚本本身。
 
 ```bash
 # 首次建树（先 dry-run 看要建什么）
-node <插件>/scripts/doc/doc-init.mjs . --tier 3
-node <插件>/scripts/doc/doc-init.mjs . --tier 3 --write
+node <投放集根>/scripts/doc/doc-init.mjs . --tier 3
+node <投放集根>/scripts/doc/doc-init.mjs . --tier 3 --write
 
 # 日常检查
-node <插件>/scripts/doc/doc-check.mjs .
-node <插件>/scripts/doc/guard-naming.mjs .
+node <投放集根>/scripts/doc/doc-check.mjs .
+node <投放集根>/scripts/doc/guard-naming.mjs .
 
 # 存量项目接入命名守卫
-node <插件>/scripts/doc/guard-naming.mjs . --init
-node <插件>/scripts/doc/guard-naming.mjs .
+node <投放集根>/scripts/doc/guard-naming.mjs . --init
+node <投放集根>/scripts/doc/guard-naming.mjs .
 ```

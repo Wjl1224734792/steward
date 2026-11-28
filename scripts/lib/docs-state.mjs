@@ -450,7 +450,7 @@ export function checkReadiness({ root, planPath = null, gate = 'dev', strict = f
     if (state.ok === true && state.docsHash !== hashResult.hash && !ignoreStale) {
       errors.push({
         id: 'E-STATE-STALE',
-        message: '收据与当前文档哈希不一致（口径改过，或收据被手工改过）：重跑 check 与 docs-review 后再 approve',
+        message: '收据与当前文档哈希不一致（口径改过，或收据被手工改过）：重跑 check 与独立评审后再 approve',
       });
     }
   }
@@ -480,7 +480,7 @@ export function checkReadiness({ root, planPath = null, gate = 'dev', strict = f
   if (planPath !== null && planPath !== '') checkPlan(root, state, planPath, errors);
 
   if (state.review?.status !== 'approved') {
-    warnings.push({ id: 'W-REVIEW-PENDING', message: '还没有通过的文档评审：跑 docs-review 后再 approve' });
+    warnings.push({ id: 'W-REVIEW-PENDING', message: '还没有通过的文档评审：完成独立评审后再 approve' });
   }
   return { ok: errors.length === 0, errors, warnings, info };
 }
@@ -522,7 +522,7 @@ export function defaultState(scope, requireIds = []) {
       exact: phase.exact,
       // feature 只点亮受影响的阶段，其余显式 na 并留可复核理由；new / takeover 全量必填。
       status: scope === 'feature' && !required.has(phase.id) ? 'na' : 'required',
-      reason: scope === 'feature' && !required.has(phase.id) ? '本次功能未触及（docs-review 复核）' : '',
+      reason: scope === 'feature' && !required.has(phase.id) ? '本次功能未触及（独立评审复核）' : '',
     })),
     hashExclude: [...DEFAULT_HASH_EXCLUDE],
     review: null,

@@ -2,7 +2,7 @@
 
 <!-- 模板：REVIEW-RECORD.md -->
 
-## 评审记录模板（`docs/07-治理/评审记录-YYYYMMDD-<主题>.md`）
+## 评审记录模板（`docs/07-治理/评审记录/评审记录-YYYYMMDD-<主题>.md`）
 
 ```markdown
 # 评审记录：<主题> ｜ YYYY-MM-DD
@@ -23,4 +23,9 @@
 
 ## 四、遗留开放项
 <不阻塞本阶段、下阶段必须解决的>
+
+<!-- 机读块：docs-ready approve 只认这里；status 只有 approved / changes-requested，blocking 必须等于评审结论数字 -->
+<!-- docs-review:begin -->
+{"status":"<approved|changes-requested>","blocking":<数字>,"scope":"<new|takeover|feature>","reviewedAt":"<ISO8601>"}
+<!-- docs-review:end -->
 ```

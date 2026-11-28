@@ -12,7 +12,7 @@
  * 行为：
  *   - skills/<技能>/            → <投放根>/skills/<技能>/
  *   - scripts/                  → <投放根>/scripts/（门禁脚本 + doc/ + templates/ + lib/）
- *   - 幂等：逐文件比较内容，一致则跳过；不删除目标侧多余文件（只报告）。
+ *   - 幂等：逐文件比较内容，一致则跳过；不删除目标侧多余文件（文件级与整目录技能都以 EXTRA 报告）。
  *   - 不认识任何宿主插件格式；只做目录复制，装完开新会话即生效。
  *
  * 退出码：0 = 成功/已同步；1 = --check 发现差异；2 = 用法或路径错误。
@@ -121,15 +121,29 @@ for (const name of skillNames) {
   }
 }
 
+// --- 目标侧整目录技能（不在本投放集内，只报告不删）。
+//     --only 模式不查：子集安装时目标侧保留其它技能是正常的。 ---
+const staleSkills = [];
+const skillsRoot = join(base, 'skills');
+if (!only && existsSync(skillsRoot)) {
+  for (const e of readdirSync(skillsRoot, { withFileTypes: true })) {
+    if (!e.isDirectory() || e.name.startsWith('.')) continue;
+    if (!skillNames.includes(e.name)) staleSkills.push(e.name);
+  }
+  staleSkills.sort();
+}
+
 const total = ops.added.length + ops.updated.length;
+const synced = total === 0 && staleSkills.length === 0;
 const summary = {
-  ok: flags.check ? total === 0 : true,
+  ok: flags.check ? synced : true,
   target: base,
   skills: skillNames,
   added: ops.added.length,
   updated: ops.updated.length,
   unchanged: ops.same.length,
   extraInTarget: ops.extra.length,
+  extraSkills: staleSkills,
 };
 
 if (flags.check) {
@@ -139,9 +153,11 @@ if (flags.check) {
     for (const f of ops.added) console.log(`  MISSING ${f}`);
     for (const f of ops.updated) console.log(`  STALE   ${f}`);
     for (const f of ops.extra) console.log(`  EXTRA   ${f}（目标侧多余，未删除）`);
-    console.log(`[${TAG}] ${total === 0 ? '已同步' : `需写入 ${total} 个文件`} / ${ops.same.length} 个一致`);
+    for (const s of staleSkills) console.log(`  EXTRA   skills/${s}/（整目录不在本投放集内，未删除；确认后手工删除）`);
+    const tail = staleSkills.length ? `；${staleSkills.length} 个技能目录不在投放集内（见上）` : '';
+    console.log(`[${TAG}] ${synced ? '已同步' : total === 0 ? '文件一致但目标侧有未管理技能' : `需写入 ${total} 个文件`} / ${ops.same.length} 个一致${tail}`);
   }
-  process.exit(total === 0 ? 0 : 1);
+  process.exit(synced ? 0 : 1);
 }
 
 // --- 写盘 ---
@@ -164,16 +180,23 @@ for (const name of skillNames) {
     }
   }
 }
-// 保留标记：告诉后续读者这批文件由投放器管理
+// 保留标记：告诉后续读者这批文件由投放器管理；技能列表每次刷新，installedAt 保留首次值
 const stamp = join(base, 'skills', '.installed-by-skills-repo.json');
-if (!existsSync(stamp)) {
-  writeFileSync(stamp, JSON.stringify({ source: 'agent-skills drop-in', installedAt: new Date().toISOString(), skills: skillNames }, null, 2) + '\n', 'utf8');
+let installedAt = new Date().toISOString();
+if (existsSync(stamp)) {
+  try {
+    const prev = JSON.parse(readFileSync(stamp, 'utf8'));
+    if (prev.installedAt) installedAt = prev.installedAt;
+  } catch { /* 损坏就重写 */ }
 }
+const stampBody = JSON.stringify({ source: 'agent-skills drop-in', installedAt, skills: skillNames }, null, 2) + '\n';
+if (!existsSync(stamp) || readFileSync(stamp, 'utf8') !== stampBody) writeFileSync(stamp, stampBody, 'utf8');
 
 if (flags.json) console.log(JSON.stringify({ ...summary, written: total }, null, 2));
 else {
   console.log(`[${TAG}] 投放完成 → ${base}`);
   console.log(`  技能：${skillNames.join(', ')}`);
   console.log(`  写入 ${total} 个文件，${ops.same.length} 个已一致${ops.extra.length ? `；目标侧 ${ops.extra.length} 个多余文件未删除` : ''}`);
+  if (staleSkills.length) console.log(`  注意：目标侧有 ${staleSkills.length} 个技能目录不在本投放集内（未删除）：${staleSkills.join(', ')}`);
   console.log(`[${TAG}] 新会话起生效；验证：node ${join(base, 'scripts', 'docs-gate.mjs').replace(/\\/g, '/')} <root> --help`);
 }

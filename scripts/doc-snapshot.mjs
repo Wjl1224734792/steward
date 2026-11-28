@@ -5,7 +5,7 @@
  * 用法：
  *   node scripts/doc-snapshot.mjs <docPath> --next <vX.Z> [--note <摘要>] [--ref <依据>] [--by <拍板人>] [--json]
  *
- * 九步（对应 docs-governance 技能的快照 SOP）：
+ * 九步（对应 project-lifecycle/references/documentation.md §6 的快照 SOP）：
  *   1. 读现版：首个 --- frontmatter（值去引号）+ 头部「> 版本：」行；缺 version 直接报错，不猜版本。
  *   2. 快照版本 = 现版 version；校验 --next（存在、v?X.Y(.Z)?、不等于快照版本）。
  *   3. 目标 = 同域 history/<basename 去扩展>-<快照版本>.md。
@@ -296,7 +296,7 @@ const indexSync = syncIndexBlock(root);
 // ---------------------------------------------------------------- 步骤 9：输出摘要
 const nextCheckCommand = root
   ? `node ${display(GATE_SCRIPT)} ${display(root)} check`
-  : 'node <插件>/scripts/docs-gate.mjs <root> check';
+  : 'node <投放集根>/scripts/docs-gate.mjs <root> check';
 
 const result = {
   ok: true,
@@ -650,7 +650,7 @@ function findDocsRoot(docPath) {
 function syncIndexBlock(docsRoot) {
   const manual = docsRoot
     ? `node ${display(GATE_SCRIPT)} ${display(docsRoot)} fix`
-    : 'node <插件>/scripts/docs-gate.mjs <root> fix';
+    : 'node <投放集根>/scripts/docs-gate.mjs <root> fix';
   if (!docsRoot) {
     return { status: 'skipped-no-root', message: `未找到含 docs/ 的项目根，跳过索引区块同步；请手动跑 ${manual}` };
   }

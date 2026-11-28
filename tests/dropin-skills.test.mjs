@@ -1,7 +1,7 @@
 /**
  * 投放集契约（防漂移）。
  *
- * skills/ 是本仓库唯一正文源：十个技能必须是纯目录形态（SKILL.md + 可选
+ * skills/ 是本仓库唯一正文源：四个技能必须是纯目录形态（SKILL.md + 可选
  * references/assets/scripts），frontmatter 合法，且不得残留任何宿主专有标记
  * ——投放是纯目录复制，没有构建器替你渲染槽位。
  */
@@ -19,15 +19,9 @@ export const DROPIN_SKILLS = [
   'tdd',
   'verification-before-completion',
   'project-lifecycle',
-  'docs-new',
-  'docs-takeover',
-  'docs-feature',
-  'docs-review',
-  'docs-rules',
-  'docs-governance',
 ];
 
-test('投放集十个技能齐全，frontmatter 合法且无槽位残留', () => {
+test('投放集四个技能齐全，frontmatter 合法且无槽位残留', () => {
   for (const name of DROPIN_SKILLS) {
     const file = join(SKILLS, name, 'SKILL.md');
     assert.ok(existsSync(file), `缺投放技能 skills/${name}/SKILL.md`);
@@ -36,6 +30,7 @@ test('投放集十个技能齐全，frontmatter 合法且无槽位残留', () =>
     assert.ok(fm, `${name}: frontmatter 缺 description`);
     if (fm[2] !== undefined) assert.equal(fm[2], name, `${name}: frontmatter name 与目录名不一致`);
     assert.ok(fm[3].trim().length > 20, `${name}: description 过短`);
+    assert.ok(fm[3].length <= 1024, `${name}: description ${fm[3].length} 字符，超过 Agent Skills 规范上限 1024`);
     assert.ok(!text.includes('@@SLOT'), `${name}: 投放正文不得残留 @@SLOT 标记（投放没有构建器渲染）`);
     assert.ok(!/steward/i.test(text), `${name}: 投放正文不得出现宿主插件专有名词 steward`);
   }

@@ -1,6 +1,6 @@
 # Agent Skills drop-in set (any harness)
 
-> Ten harness-agnostic skills plus a zero-dependency documentation gate toolkit: drop them into `.agents/` and **any** harness or model that understands `SKILL.md` follows the same engineering rules.
+> Four harness-agnostic skills plus a zero-dependency documentation gate toolkit: drop them into `.agents/` and **any** harness or model that understands `SKILL.md` follows the same engineering rules.
 
 [简体中文](README.md) | English
 
@@ -14,16 +14,25 @@ A set of engineering conventions and a documentation pipeline that bind to **no 
 
 ## Skills
 
-**Four discipline skills** (useful in every project):
+**Four skills, one entry point**:
 
 | Skill | One-liner | When it triggers |
 |---|---|---|
-| `project-lifecycle` | Full project lifecycle: recon → contract → small steps → re-verify → record and hand off | Adopting a repo, greenfield start, features, bug fixes, maintenance, refactors/migrations, releases, handoff |
+| `project-lifecycle` | Full project lifecycle: recon → contract → small steps → re-verify → record and hand off; includes the AGENTS repo wiki, the seven-phase docs tree and docs governance | Adopting a repo, greenfield start, features, bug fixes, maintenance, refactors/migrations, releases, handoff, tidying docs |
 | `systematic-debugging` | Reproduce → narrow → hypothesize → verify → root cause | "This bug makes no sense", "the fix did nothing" |
 | `tdd` | Red → green → refactor; test behaviour, not implementation | Implementing a feature or writing a regression test |
 | `verification-before-completion` | Re-run the gates and paste real output before claiming done | Right before saying "done" or "all green" |
 
-`project-lifecycle` also carries the **AGENTS repo wiki** (two-level AGENTS files as a repository wiki) and **parallel-safe writing rules**, plus two zero-dependency checkers:
+`project-lifecycle` is the only entry point; it loads four documentation-related reference sets on demand (progressive disclosure, no standing context cost; development, maintenance, verification and memory references load per scenario):
+
+| Capability | Reference | Load when |
+|---|---|---|
+| AGENTS repo wiki: root + first-level module pages, feature table / schema map / parallel-write rules R1–R5 | `references/repo-wiki.md` | Building or checking a repo wiki, parallel work |
+| Seven-phase docs tree: T0–T3 criteria, build/adopt in eight steps, change links, machine check → independent review → receipt | `references/docs-seven-phase.md` | Setting up a docs baseline, backfilling docs, requirement changes |
+| Three document classes: size budgets, splitting, read contracts, version snapshots, shrinking | `references/documentation.md` | Docs outgrowing themselves, snapshot or archive work |
+| Seven-phase writing rules and 22 templates (PRD / FRD / API / DATA-MODEL / TEST-PLAN …) | `references/doc-pipeline/` | Writing an actual document |
+
+It also ships two zero-dependency checkers (optional accelerators; without Node, follow the manual checklist in the references — the standard does not drop):
 
 ```bash
 node .agents/skills/project-lifecycle/scripts/wiki-check.mjs <repo-root>
@@ -31,17 +40,6 @@ node .agents/skills/project-lifecycle/scripts/docs-check.mjs <repo-root>
 node .agents/skills/project-lifecycle/scripts/docs-check.mjs <repo-root> fix
 node .agents/skills/project-lifecycle/scripts/docs-check.mjs <repo-root> snapshot <doc> --next vX.Y
 ```
-
-**Six documentation entries** (seven-phase docs tree: `docs/01-需求 … 07-治理`):
-
-| Skill | One-liner | When it triggers |
-|---|---|---|
-| `docs-new` | Greenfield: build the tree, produce PRD→FRD→architecture→contracts→pages→tests→governance, then a readiness receipt | "Set up the docs for this new project" |
-| `docs-takeover` | Existing repo: survey, map, fill gaps, receipt | "Take over this repo and backfill the docs" |
-| `docs-feature` | One feature or requirement change: impact scan, touch only affected phases | "Which docs does this change touch?" |
-| `docs-review` | Independent review and closure: fresh-context review, then receipt | "Are the docs ready to start work?" |
-| `docs-rules` | Rules and template library (not an entry point): SSOT map, change-link table, 22 templates | Authoring PRD/FRD/contracts |
-| `docs-governance` | Governance layer: three document classes, size budgets, splitting, read contracts, version snapshots | Docs outgrowing themselves |
 
 ## Install
 
@@ -59,13 +57,13 @@ Result:
 
 ```text
 <target-repo>/.agents/
-├── skills/<ten skills>/
+├── skills/<four skills>/
 └── scripts/            # docs-ready / docs-gate / doc-snapshot / take-over / doc/ / templates/ / lib/
 ```
 
 (The target repo's own `AGENTS.md` and repo wiki pages are not copied; unknown names in `--only` produce a warning instead of being skipped silently.)
 
-`install.mjs` is idempotent (per-file content compare, skips identical files) and never deletes extra files — it only reports them.
+`install.mjs` is idempotent (per-file content compare, skips identical files) and never deletes extra files — it reports them (leftover whole skill directories show as `EXTRA`, and `--check` exits 1).
 
 ### Manual copy (no Node required)
 

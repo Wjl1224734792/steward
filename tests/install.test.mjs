@@ -2,7 +2,7 @@
  * install.mjs 契约：幂等、只报差异、--only 子集。
  */
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, rmSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -24,7 +24,7 @@ test('项目级投放：写入 skills/ 与 scripts/，二次 --check 报已同�
     assert.equal(r1.code, 0, r1.stdout + r1.stderr);
     const agents = join(dir, '.agents');
     assert.ok(existsSync(join(agents, 'skills', 'project-lifecycle', 'SKILL.md')));
-    assert.ok(existsSync(join(agents, 'skills', 'docs-rules', 'references', 'doc-pipeline', 'README.md')));
+    assert.ok(existsSync(join(agents, 'skills', 'project-lifecycle', 'references', 'doc-pipeline', 'README.md')));
     assert.ok(existsSync(join(agents, 'scripts', 'docs-gate.mjs')));
     assert.ok(existsSync(join(agents, 'scripts', 'templates', 'AGENTS.md')));
     const r2 = run(['--dest', dir, '--check']);
@@ -78,5 +78,19 @@ test('--only 有未匹配名字时告警但不失败；仓库 wiki 页不投放'
     assert.equal(r.code, 0, '部分未知名不应失败');
     assert.match(r.stderr, /未匹配的技能名.*bogus/);
     assert.ok(!existsSync(join(dir, '.agents', 'scripts', 'AGENTS.md')), 'scripts/AGENTS.md 是仓库 wiki，不该投放');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('目标侧遗留的旧技能目录会被 --check 报 EXTRA 且 exit 1', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'install-'));
+  try {
+    assert.equal(run(['--dest', dir]).code, 0);
+    const stale = join(dir, '.agents', 'skills', 'docs-new');
+    mkdirSync(stale, { recursive: true });
+    writeFileSync(join(stale, 'SKILL.md'), '---\nname: docs-new\ndescription: leftover from an older release\n---\n', 'utf8');
+    const r = run(['--dest', dir, '--check']);
+    assert.equal(r.code, 1, '整目录残留应视为未同步');
+    assert.match(r.stdout, /EXTRA\s+skills\/docs-new\//);
+    assert.match(r.stdout, /未管理技能|不在投放集内/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

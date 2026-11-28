@@ -2,6 +2,38 @@
 
 本仓库所有用户可见变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [3.0.0] - 2026-11-28
+
+**破坏性：投放集从 10 个技能收到 4 个，七阶段文档流程并入 `project-lifecycle`。** 六个 `docs-*` 入口技能（659 行流程散文）删除；机器能力不降——门禁脚本、模板库、就绪收据机制一件未删，只是改成按需加载的 reference。
+
+### Added
+
+- **`project-lifecycle/references/docs-seven-phase.md`**（七节）：T0 / T1 / T2 / T3 档位判据（与脚本的 `docTier` 0–3 对齐）、七阶段税制与模板对应、建树/接手八步（盘点 → 判档 → 落位映射 → `git mv` → 补缺 → 三处索引 → 基线债务 → 出口自检）、变更入口五步与联动表、机检 → 独立评审 → 收据的闭环（含机读块与失效规则）、脚本对接与无脚本降级表、分工与反模式。
+- **`documentation.md` §5.4 `07-治理/` 内部分层与归档轮转**：四件活文档 + `adr/` + `评审记录/`、`评审状态.md` 一页通、按季归档、run 报告不进 docs、索引区块由脚本维护。
+
+### Changed
+
+- **`project-lifecycle` 1.2.0 → 1.3.0**：description 补「按判据补建七阶段文档基线」关键词；§3 接手与新建出口挂文档档位判定；§7 完成定义补「七阶段树在位时按阶段落位并同步索引」；§10 新增七阶段文档基线摘要；§12 新增无脚本建树/治理降级行；§16 补 `docs-seven-phase.md` 与 `doc-pipeline/README.md` 两条参考；§17 变更记录。
+- **模板库换位**：`skills/docs-rules/references/doc-pipeline/` → `skills/project-lifecycle/references/doc-pipeline/`（33 件，含 22 件模板）；目录深度不变，库内相对链接全部保持有效。
+- **门禁脚本提示话术**：`docs-gate.mjs`「拆册见 docs-governance §2」→ `documentation.md §3`；`doc-snapshot.mjs` 快照 SOP 指针同步；`docs-ready.mjs` / `lib/docs-state.mjs` 的「docs-review」改为「独立评审」（指动作，不再是技能名）。
+- **`install.mjs`（审查后修订）**：`--check` 现在会报告**整目录级**残留技能（目标侧存在但不在投放集内 → `EXTRA` + exit 1；`--only` 子集安装不误报）；投放标记每次刷新技能列表并保留首次 `installedAt`，不再 write-once。
+- **元数据同步**：`tests/dropin-skills.test.mjs` 投放清单 10 → 4；`tests/install.test.mjs` 模板库断言改指 `project-lifecycle`；根 `AGENTS.md`、`skills/AGENTS.md`、`scripts/AGENTS.md`、`README.md` / `README.en.md` 全部改为四技能结构与新路径。
+
+### Removed
+
+- 六个文档入口技能：`docs-new` / `docs-takeover` / `docs-feature` / `docs-review` / `docs-rules` / `docs-governance`。其流程与判据压进 `docs-seven-phase.md`，写作规范与模板随 `project-lifecycle` 分发。
+
+### Migration
+
+- **已投放的旧项目**：重跑 `node install.mjs --dest <仓库>` 覆盖 `.agents/`。安装器**不会删除**目标侧多余文件，但 `--check` 会把整目录残留技能报成 `EXTRA` 并 exit 1；必须手工移除旧技能目录，否则 harness 仍会加载它们：
+
+  ```bash
+  rm -r .agents/skills/docs-new .agents/skills/docs-takeover .agents/skills/docs-feature \
+        .agents/skills/docs-review .agents/skills/docs-rules .agents/skills/docs-governance
+  ```
+
+- **回退**：`git revert v3.0.0`（完整撤销本版，同时把模板库移回旧位置并删除新位置，避免两份 SSOT）；或 `git switch -c rollback v2.0.1` 从上一版重新开始。不要只 `git checkout ab99e15 -- skills/docs-*`——那会留下两份模板库。
+
 ## [2.0.1] - 2026-11-28
 
 发布后审查（独立 reviewer 终审）的修订，无行为破坏：

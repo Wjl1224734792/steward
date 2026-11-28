@@ -1,6 +1,6 @@
 ---
 name: project-lifecycle
-description: 通用项目全生命周期规范（纯指令可完整执行，单代理，无子代理；随带可选零依赖机检脚本）。用于开发新项目、接手存量仓库、加功能、修缺陷、重构/迁移/演进、技术债治理、长期维护、发版与交接，按根+模块两层 AGENTS 构建可多人协作维护的仓库 wiki（功能索引、schema 映射、全局与局部规范分层），以及文档越写越长需要拆分、归档、收缩与版本溯源：以仓库为事实来源，按「勘察 → 立约 → 小步实施 → 复跑验证 → 落档交接」推进，验收标准可观察、完成有真实命令证据，文档按「活 / 记录 / 基线」三类治理（体积预算、hub-and-spoke 拆册、读契约、版本快照与双向溯源），状态随代码同步。Use when developing or taking over a software project, adding features, fixing bugs, refactoring, migrating, maintaining long-term, managing technical debt, releasing, or handing off; building a two-level AGENTS repo wiki (root + module pages with feature index and schema mapping) that teams can maintain in parallel without merge conflicts; also when documentation outgrows itself and needs splitting, archiving, shrinking, or versioned snapshots; works in any agent harness, never requires subagents, and runs fully without scripts (bundled zero-dependency Node checkers are optional accelerators); changes to requirements, contracts, interfaces or data semantics must pass a documentation-readiness gate (scope declaration, machine checks, independent review, readiness receipt) before implementation.
+description: 通用项目全生命周期规范（纯指令即可完整执行，单代理；随带可选零依赖机检脚本）。用于开发新项目、接手存量仓库、加功能、修缺陷、重构/迁移/演进、技术债治理、长期维护、发版与交接；按根+模块两层 AGENTS 构建可并行维护的仓库 wiki，按 T0–T3 判据补建七阶段文档基线并治理文档膨胀与版本溯源。以仓库为事实来源，按「勘察 → 立约 → 小步实施 → 复跑验证 → 落档交接」推进，验收标准可观察、完成有真实命令证据，文档按「活/记录/基线」三类治理（体积预算、拆册、读契约、版本快照），状态随代码同步。Use when developing or taking over a software project, adding features, fixing bugs, refactoring, migrating, maintaining it long-term, releasing, or handing off; building a two-level AGENTS repo wiki teams can maintain in parallel; documentation outgrowing itself and needing splitting, archiving, shrinking or versioned snapshots; or a seven-phase docs baseline (T0–T3) must be backfilled by tier criteria. Changes to requirements, contracts, interfaces or data semantics must pass a readiness gate (scope declaration, machine checks, independent review, receipt) before implementation.
 ---
 
 # 项目全生命周期规范（project-lifecycle）
@@ -16,7 +16,7 @@ description: 通用项目全生命周期规范（纯指令可完整执行，单�
 - 适用：任何软件项目的开发、维护与长期演进；单个代理顺序执行即可。
 - 不适用：纯问答、一次性脚本、只读咨询——可只取第 7 节的完成定义。
 - 优先级：**宿主/仓库指令**（`AGENTS.md`、`CLAUDE.md`、`README`、`CONTRIBUTING`、`docs/`）> 本规范 > 个人偏好。
-- 若存在更具体的技能（TDD、系统化调试、发布流程、文档流水线），其对应小节优先；本规范负责把它们串成完整闭环。
+- 若存在更具体的技能（TDD、系统化调试、发布流程），其对应小节优先；文档流水线已含在本技能 `references/` 中。本规范负责把它们串成完整闭环。
 - 子代理不是前提：没有子代理就串行完成全部阶段；即使宿主能派子代理，门禁、证据与责任仍由当前代理承担。
 
 ## 1. 三条底线
@@ -43,8 +43,8 @@ description: 通用项目全生命周期规范（纯指令可完整执行，单�
 
 | 模式 | 触发 | 必做 | 出口条件 |
 |---|---|---|---|
-| 接手 Adopt | 存量仓库、缺少上下文 | 勘察 + 基线 + 风险清单 + 渐进计划 | 能构建/测试；简报与状态建立 |
-| 新建 Greenfield | 从零开始 | 简报 + walking skeleton + 垂直切片 | 首个可用版本 + 运行说明 |
+| 接手 Adopt | 存量仓库、缺少上下文 | 勘察 + 基线 + 风险清单 + 渐进计划 + 文档档位判定 | 能构建/测试；简报与状态建立；文档档位已判定（T0–T3），缺失项已按 [docs-seven-phase.md](references/docs-seven-phase.md) 补建或明确 `na` |
+| 新建 Greenfield | 从零开始 | 简报 + walking skeleton + 垂直切片；T3 时先建七阶段树（[docs-seven-phase.md](references/docs-seven-phase.md)） | 首个可用版本 + 运行说明 |
 | 功能 Feature | 新增或修改行为 | 任务卡 + 测试 + 文档 | AC 全绿 + 证据 |
 | 缺陷 Bug | 行为不符合预期 | 复现 + 根因 + 回归测试 | 红→绿证据 + 原因说明 |
 | 维护 Maintenance | 周期健康、依赖、债务 | 扫描 + 分级 + 小批修复 | 维护报告 + 债务登记 |
@@ -104,7 +104,7 @@ description: 通用项目全生命周期规范（纯指令可完整执行，单�
 2. **复跑门禁**：最后一次改动后运行 build / typecheck / lint / test（按仓库实际）；报告命令、退出码、关键输出。
 3. **测试诚信**：相关测试全绿；flaky 用重复运行确认并记录；新增/修改测试有红→绿过程或不可测说明。
 4. **diff 自审**：无调试残留、无密钥、无越界文件、无被注释掉的代码、无意外生成物。
-5. **文档按类治理**：行为、接口、配置、运维方式变化时按「活 / 记录 / 基线」三类落档（活文档原地改、记录只增不改、基线版本 bump），文档头版本与修订表最新行一致、索引登记的快照齐全；"以后补文档"视为未完成。
+5. **文档按类治理**：行为、接口、配置、运维方式变化时按「活 / 记录 / 基线」三类落档（活文档原地改、记录只增不改、基线版本 bump），文档头版本与修订表最新行一致、索引登记的快照齐全；七阶段树在位时按阶段落位并同步 `docs/README.md` 与根 AGENTS 文档索引；"以后补文档"视为未完成。
 6. **文档门禁**：仓库有文档门禁脚本就跑并贴输出；没有则逐项过 [documentation.md §8.2](references/documentation.md) 的自检清单。
 7. **风险可控**：风险改动有回滚步骤；未验证项逐条列出。
 8. **文档就绪**：动了需求 / 契约 / 接口 / 数据口径 → 文档范围已声明（必需 / 不适用及理由）、空壳与占位符清零、跨文档关键数字一致、追溯无孤儿、有独立评审记录且就绪凭据有效（口径类文档改过就重跑过）；没动 → 交付记录里写明「本次不涉及口径变更，文档未动」。
@@ -162,6 +162,7 @@ description: 通用项目全生命周期规范（纯指令可完整执行，单�
 - **ADR 门槛**：难以回滚、跨模块/跨团队、成本超过 1 天、限制未来选项——满足任一即记录（模板 [decision-record.md](assets/decision-record.md)）。
 - **同一改动更新文档**；"以后补文档"视为未完成。
 - **就绪门禁**：动了口径类文档（需求 / 契约 / 数据模型 / 接口 / 页面口径 / 测试方案）时，先过文档就绪门禁（声明范围 → 机检 → 独立评审 → 签发凭据），再进实现；门禁模型见 [documentation.md §8.1](references/documentation.md)。
+- **七阶段文档基线（按档位）**：先判 T0 / T1 / T2 / T3，再决定建不建 `docs/01-需求 … 07-治理`；建树与接手八步、七阶段税制、变更入口与联动表、机检 → 独立评审 → 收据的闭环、脚本对接与无脚本降级见 [docs-seven-phase.md](references/docs-seven-phase.md)；写作条款与模板见 [doc-pipeline/README.md](references/doc-pipeline/README.md)。
 - **AGENTS 仓库 wiki（两层入口）**：根 `AGENTS.md` 承载全局红线/规范 + 子系统总图 + 文档索引（≤100 行）；每个一级模块目录一份模块 `AGENTS.md` 作为该模块 wiki 页（功能/服务清单、数据资产 schema 映射、局部规范，≤150 行）；**更深目录不再建 AGENTS**，深层代码由模块页功能表指针定位。有 schema/SQL 的模块必写数据资产节（表→schema 权威源+迁移位置，禁抄字段清单）。骨架、落位决策与维护时机见 [repo-wiki.md](references/repo-wiki.md)。
 - **多人并行防冲突**：记录一号一文件（`<类型>-YYYYMMDD-<主题slug>.md` 免取号）、索引按稳定键排序且行短细节外置、同一基线文档版本 bump 串行、口径变更在任务卡声明持有且凭据未重跑不合入、文档随切片小步早合且 run 级状态不进 git——机理与 SOP 见 [repo-wiki.md §5](references/repo-wiki.md)。
 - **单一事实来源**：能链接就不复制；必须复制时标注同步来源。
@@ -188,6 +189,7 @@ description: 通用项目全生命周期规范（纯指令可完整执行，单�
 | 只读权限 | 产出计划、补丁建议与验证步骤 | 声称已修改或已验证 |
 | 文档门禁脚本 | 按 [documentation.md §8.2](references/documentation.md) 的清单人工逐项核对 | 跳过核对就宣称"文档没问题" |
 | 文档就绪门禁脚本 | 按 [documentation.md §8.1](references/documentation.md) 逐项人工核对 + 独立评审记录 + 自写凭据（状态 / 指纹 / 评审链接 / 时间） | 跳过核对就宣称"文档就绪" |
+| 七阶段建树 / 治理脚本 | 按 [docs-seven-phase.md §3](references/docs-seven-phase.md) 八步人工建树、§6 的人工核对清单 | 建空目录充数，或宣称跑过没装的脚本 |
 | 机检脚本（wiki-check / docs-check） | 按 [repo-wiki.md §7](references/repo-wiki.md) 与 [documentation.md §8.2](references/documentation.md) 的人工清单逐项核对，把结论写进交付记录 | 因为没跑脚本就少查一项，或假装跑过 |
 | frontmatter / 元数据 | 用文档头部一张表等价承载 read / version / status | 假装元数据存在 |
 
@@ -241,6 +243,8 @@ description: 通用项目全生命周期规范（纯指令可完整执行，单�
 - [references/memory.md](references/memory.md) — 记忆载体、决策记录、状态与上下文管理
 - [references/documentation.md](references/documentation.md) — 文档治理：三类分治、体积预算与拆册、收缩与删除（burn-down）、读契约、版本快照与溯源、文档就绪门禁（范围声明 / 机检 / 独立评审 / 就绪凭据）、自检清单
 - [references/repo-wiki.md](references/repo-wiki.md) — AGENTS 仓库 wiki：根 + 模块两层入口、模块功能/服务索引、schema/SQL 数据资产落位、全局与局部规范分工、多人并行防冲突五规则、生成与维护时机、自检与合并处置、多 harness 共存
+- [references/docs-seven-phase.md](references/docs-seven-phase.md) — 七阶段文档树：四档判据（T0–T3）、七阶段税制与模板对应、建树/接手八步、变更入口与联动表、机检 → 独立评审 → 收据闭环、脚本对接与无脚本降级、反模式
+- [references/doc-pipeline/README.md](references/doc-pipeline/README.md) — 七阶段写作规范与模板库：SSOT 地图、改名联动表、各文档必含项、22 件模板（PRD / FRD / API / DATA-MODEL / TEST-PLAN / REVIEW-RECORD …）
 - 模板：[task-brief.md](assets/task-brief.md)、[decision-record.md](assets/decision-record.md)、[maintenance-report.md](assets/maintenance-report.md)、[handoff.md](assets/handoff.md)、[project-brief.md](assets/project-brief.md)
 - 机检脚本（可选加速，零 npm 依赖）：`scripts/wiki-check.mjs <仓库根>`（AGENTS wiki 结构）、`scripts/docs-check.mjs <仓库根> [fix|snapshot]`（文档治理机检 / 索引重建 / 基线快照）
 
@@ -253,6 +257,7 @@ description: 通用项目全生命周期规范（纯指令可完整执行，单�
 
 ### 变更记录
 
+- **1.3.0** — 吸收六个 `docs-*` 入口技能（`docs-new` / `docs-takeover` / `docs-feature` / `docs-review` / `docs-rules` / `docs-governance`），投放集从 10 个技能收到 4 个：新增 [references/docs-seven-phase.md](references/docs-seven-phase.md)（T0–T3 判据、七阶段税制、建树/接手八步、变更入口五步与联动表、机检 → 独立评审 → 收据闭环、脚本对接与无脚本降级、分工与反模式），写作规范与 22 件模板迁入 [references/doc-pipeline/](references/doc-pipeline/README.md)（33 件）；[documentation.md](references/documentation.md) 新增 §5.4「`07-治理/` 内部分层与归档轮转」（评审状态一页通、按季归档、run 报告不进 docs）；§3 接手与新建出口挂钩判档、§7 完成定义补索引同步、§10 新增摘要、§12 新增无脚本建树降级行、§16 补参考。机器能力不降：门禁脚本与模板库一件未删。
 - **1.2.0** — 新增「AGENTS 仓库 wiki + 多人并行防冲突」口径：[references/repo-wiki.md](references/repo-wiki.md)（根 + 一级模块两层 AGENTS 承载仓库 wiki，模块页含功能/服务清单与数据资产 schema 映射、禁抄字段清单、更深目录不建 AGENTS；全局规范进根、层级规范进模块页 + `.agents/rules/`；五条防冲突规则 R1–R5 与合并处置 SOP）；随带可选机检脚本 `scripts/wiki-check.mjs`、`scripts/docs-check.mjs`（check / fix / snapshot，零 npm 依赖，18 例测试覆盖）。§2 落档挂钩 wiki 同步、§4 任务卡要求列明口径文档、§5 勘察挂钩模块页、§7 收尾七问扩八问、§10 新增两条摘要、§12 新增无脚本降级行、§14 补一条反模式、§16 补参考与脚本说明；documentation.md 新增 §3.5 收缩与删除（burn-down）并细化预算与记录命名；maintenance.md 接手补建/校 wiki 步骤；memory.md 补 changelog 并行追加与状态文件不入库。技能从「纯指令」升级为「纯指令可完整执行 + 可选脚本加速」。
 - **1.1.0** — 吸收 DSH 1.3.0 的文档就绪硬门，通用化为 harness 无关口径：§2 工作环在「立约」与「落档」两处挂钩（声明文档范围 / 口径改动后重跑就绪检查），§7 完成定义新增「文档就绪」一条、收尾问题从六问变七问，§10 新增「就绪门禁」指针，§12 能力降级新增「无门禁脚本」降级行，§14 新增三条反模式，§16 补就绪门禁说明；[references/documentation.md](references/documentation.md) §8 扩为「文档就绪门禁与自检清单」，新增 §8.1（先分流 → 声明范围 → 机检 + 独立评审 → 签发就绪凭据，含失效规则、门禁作用面与绕门禁处置），§8.2 自检清单补 4 条就绪项，反模式与落地清单同步。纪律来源是 DSH 侧 1.3.0 的文档入口拆分与就绪机检，本版把它通用化为不含宿主脚本、配置字段与阶段目录树的 harness 无关口径。
 

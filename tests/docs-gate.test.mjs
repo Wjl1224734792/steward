@@ -1,5 +1,5 @@
 /**
- * docs-governance.test.mjs — 文档治理门禁脚本的端到端用例（DSH 侧）。
+ * docs-gate.test.mjs — 文档治理门禁脚本的端到端用例。
  *
  * 覆盖：
  *   - docs-gate.mjs 的 check / init / fix 与 G1–G11 检查矩阵（每条都能被 fixture 触发或放行）

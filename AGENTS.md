@@ -7,7 +7,7 @@
 
 | 模块 | 一句话职责 | 模块 wiki |
 |---|---|---|
-| `skills/` | 十个宿主无关技能（纪律四件 + 文档入口六件），唯一正文源 | [skills/AGENTS.md](skills/AGENTS.md) |
+| `skills/` | 四个宿主无关技能（项目全生命周期 + 调试 / TDD / 完成前验证三件纪律），唯一正文源 | [skills/AGENTS.md](skills/AGENTS.md) |
 | `scripts/` | 文档门禁脚本与模板库（零 npm 依赖），投放时拷到目标仓 `.agents/scripts/` | [scripts/AGENTS.md](scripts/AGENTS.md) |
 | `tests/` | 仓库契约测试：投放集完整性、断链、门禁脚本端到端、投放器幂等 | `node --test tests/` |
 | `install.mjs` | 一键投放器：`--dest <仓库>` / `--user` / `--check` / `--only` | 本文件 §命令速查 |
@@ -24,10 +24,11 @@
 | 改什么 | 先读什么 |
 |---|---|
 | 某个技能的行为 / 措辞 | 该技能 `SKILL.md` + 其 `references/`；契约有变则同步 `tests/dropin-skills.test.mjs` |
-| 文档门禁 / 快照 / 就绪收据 | `scripts/docs-gate.mjs` 头部注释（G1–G11）+ `skills/docs-governance/SKILL.md` |
-| 七阶段模板与写作规范 | `skills/docs-rules/references/doc-pipeline/README.md`（索引）+ `templates/` |
+| 文档门禁 / 快照 / 就绪收据 | `scripts/docs-gate.mjs` 头部注释（G1–G11）+ `skills/project-lifecycle/references/documentation.md` |
+| 七阶段建树 / 档位判据 / 变更联动 | `skills/project-lifecycle/references/docs-seven-phase.md` |
+| 七阶段模板与写作规范 | `skills/project-lifecycle/references/doc-pipeline/README.md`（索引）+ `scripts/templates/` |
 | 投放方式 / 安装矩阵 | `README.md`「安装」节 + `install.mjs` 头部注释 |
-| 版本与变更记录 | `CHANGELOG.md` 顶部 `Unreleased` 节 |
+| 版本与变更记录 | `CHANGELOG.md` 顶部最新版本节 |
 
 ## 命令速查
 

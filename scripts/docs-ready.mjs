@@ -163,8 +163,8 @@ function runInit() {
   } else {
     console.log(`[docs-ready] ${write ? '已写入' : 'dry-run（加 --write 落盘）'}：${join(root, STATE_REL)}`);
     console.log(`  scope=${scope}；required：${required.join('、') || '(无)'}`);
-    if (na.length > 0) console.log(`  na（需 docs-review 复核理由）：${na.join('、')}`);
-    console.log('  下一步：node scripts/doc/doc-init.mjs <root> --tier 3 --write 建七阶段树，再按入口技能补文档');
+    if (na.length > 0) console.log(`  na（需独立评审复核理由）：${na.join('、')}`);
+    console.log('  下一步：node scripts/doc/doc-init.mjs <root> --tier 3 --write 建七阶段树，再按 docs-seven-phase 补文档');
   }
   return 0;
 }
@@ -222,7 +222,7 @@ function runApprove() {
   const approved = record !== null && record.status === 'approved' && Number(record.blocking ?? 0) === 0;
   if (!approved) {
     const hint = record === null
-      ? `缺机读块（${REVIEW_BEGIN} … ${REVIEW_END}），用 docs-review 技能生成`
+      ? `缺机读块（${REVIEW_BEGIN} … ${REVIEW_END}），按 docs-seven-phase §5 生成`
       : `status=${JSON.stringify(record.status)} blocking=${JSON.stringify(record.blocking)}；只有 approved + blocking 0 可签发`;
     const message = `E-REVIEW-NOT-APPROVED 评审记录未通过：${reviewPath}（${hint}）`;
     if (asJson) console.log(JSON.stringify({ ok: false, root, error: message }, null, 2));
@@ -312,7 +312,7 @@ function runStatus() {
     console.log(`[docs-ready] ${ok ? 'READY' : 'NOT-READY'} — ${STATE_REL}`);
     console.log(`  scope=${payload.scope ?? '?'} approved=${payload.approved} stale=${payload.stale} review=${payload.review?.status ?? 'none'}`);
     if (payload.docsHash !== null) console.log(`  docsHash=${payload.docsHash}`);
-    if (stale) console.log('  ⚠ 口径类文档已改动：重跑 check 与 docs-review 后再 approve');
+    if (stale) console.log('  ⚠ 口径类文档已改动：重跑 check 与独立评审后再 approve');
     if (shape.length > 0) printLines(shape, '✗', (line) => console.error(line));
   }
   return ok ? 0 : 1;

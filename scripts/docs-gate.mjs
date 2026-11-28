@@ -235,7 +235,7 @@ function runCheck(root, tier, tierSource, budgets, baselineRel, strict) {
       add(
         'error',
         'G1',
-        `超过预算：现 ${lines} 行 > ${info.budget} 行（${info.label}）；拆册见 docs-governance §2，存量项目可 --baseline-write 记基线`,
+        `超过预算：现 ${lines} 行 > ${info.budget} 行（${info.label}）；拆册见 project-lifecycle/references/documentation.md §3，存量项目可 --baseline-write 记基线`,
         { file: f.rel },
       );
     }

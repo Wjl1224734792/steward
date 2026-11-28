@@ -1,6 +1,6 @@
 # Agent Skills 投放集（通用 harness）
 
-> 十个宿主无关的纯技能 + 一套零依赖文档门禁脚本：投进 `.agents/` 就能让**任何**支持 `SKILL.md` 的 harness 与模型按同一套规范接手、维护、交付项目。
+> 四个宿主无关的纯技能 + 一套零依赖文档门禁脚本：投进 `.agents/` 就能让**任何**支持 `SKILL.md` 的 harness 与模型按同一套规范接手、维护、交付项目。
 
 简体中文 | [English](README.en.md)
 
@@ -14,16 +14,25 @@
 
 ## 技能清单
 
-**纪律四件**（任何项目、任何模型都该有）：
+**四个技能，一个入口**：
 
 | 技能 | 一句话 | 触发场景 |
 |---|---|---|
-| `project-lifecycle` | 项目全生命周期规范：勘察 → 立约 → 小步实施 → 复跑验证 → 落档交接 | 接手老项目、从零启动、加功能、修缺陷、维护、重构迁移、发版交接 |
+| `project-lifecycle` | 项目全生命周期：勘察 → 立约 → 小步实施 → 复跑验证 → 落档交接；含 AGENTS 仓库 wiki、七阶段文档树与文档治理 | 接手老项目、从零启动、加功能、修缺陷、维护、重构迁移、发版交接、整理文档 |
 | `systematic-debugging` | 复现 → 缩小 → 假设 → 验证 → 根因 | 「这个 bug 说不通」「改了没用」 |
 | `tdd` | 红 → 绿 → 重构，测行为不测实现 | 实现新功能、修缺陷要回归测试 |
 | `verification-before-completion` | 完成前必须复跑门禁并贴真实输出 | 准备宣称「做完了 / 全绿」之前 |
 
-`project-lifecycle` 还包含 **AGENTS 仓库 wiki**（根 + 一级模块两层 AGENTS 承载仓库级 wiki）与**多人并行防冲突**口径，自带两个零依赖机检脚本：
+`project-lifecycle` 是唯一入口，按需加载文档相关的四套 reference（渐进披露，不占常驻上下文；development / maintenance / verification / memory 四份按场景加载）：
+
+| 能力 | reference | 何时加载 |
+|---|---|---|
+| AGENTS 仓库 wiki：根 + 一级模块两层，功能表 / schema 映射 / 并行防冲突 R1–R5 | `references/repo-wiki.md` | 建或校验仓库 wiki、多人并行 |
+| 七阶段文档树：T0–T3 判据、建树/接手八步、变更联动、机检 → 独立评审 → 收据 | `references/docs-seven-phase.md` | 建文档基线、接手补文档、需求变更 |
+| 文档三类治理：体积预算、拆册、读契约、版本快照、收缩与删除 | `references/documentation.md` | 文档越写越长、要做快照或归档 |
+| 七阶段写作规范与 22 件模板（PRD / FRD / API / DATA-MODEL / TEST-PLAN …） | `references/doc-pipeline/` | 写具体文档时查条款与模板 |
+
+自带两个零依赖机检脚本（可选加速器；没有 Node 就按 reference 的人工清单执行，标准不降）：
 
 ```bash
 node .agents/skills/project-lifecycle/scripts/wiki-check.mjs <仓库根>   # AGENTS wiki 结构检查
@@ -31,17 +40,6 @@ node .agents/skills/project-lifecycle/scripts/docs-check.mjs <仓库根>   # 文
 node .agents/skills/project-lifecycle/scripts/docs-check.mjs <仓库根> fix        # 重建 docs/README.md 索引区块
 node .agents/skills/project-lifecycle/scripts/docs-check.mjs <仓库根> snapshot <doc> --next vX.Y   # 基线快照
 ```
-
-**文档入口六件**（七阶段文档树：`docs/01-需求 … 07-治理`）：
-
-| 技能 | 一句话 | 触发场景 |
-|---|---|---|
-| `docs-new` | 新建项目：建树 + 按 PRD→FRD→架构→契约→页面→测试→治理 产出 + 就绪收据 | 「新项目先把文档搭起来」 |
-| `docs-takeover` | 接手存量：盘点 + 落位 + 补缺口 + 收据 | 「接手这个仓库，先补文档」 |
-| `docs-feature` | 单个功能 / 需求变更：影响面扫描 + 只改受影响阶段 | 「这个需求要动哪些文档」 |
-| `docs-review` | 独立评审与闭环：全新上下文实例逐份评审 + 签发收据 | 「文档齐了吗 / 能不能开工」 |
-| `docs-rules` | 规范与模板总库（不是入口）：SSOT 地图、联动表、22 件模板 | 写 PRD/FRD/契约时查规范 |
-| `docs-governance` | 治理增量层：三类分治、体积预算、拆册、读契约、版本快照 | 「文档越写越长要拆」「评审记录堆成山」 |
 
 ## 安装
 
@@ -68,13 +66,13 @@ node install.mjs --dest <新目录> --create
 
 ```text
 <目标仓库>/.agents/
-├── skills/<十个技能>/
+├── skills/<四个技能>/
 └── scripts/            # docs-ready / docs-gate / doc-snapshot / take-over / doc/ / templates/ / lib/
 ```
 
 （目标仓库自身的 `AGENTS.md` 与仓库 wiki 页不投放；`--only` 里有写错的技能名会给警告，不会静默跳过。）
 
-`install.mjs` 幂等：逐文件比内容，一致就跳过；不删目标侧多余文件（只报告）。
+`install.mjs` 幂等：逐文件比内容，一致就跳过；不删目标侧多余文件——整目录残留技能会以 `EXTRA` 报告，`--check` 会 exit 1。
 
 ### 手工复制（不用 Node 也能装）
 
