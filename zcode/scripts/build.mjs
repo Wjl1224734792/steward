@@ -343,11 +343,11 @@ const HOST_ONLY_SKILLS = {
   zcode: ['docs-governance', 'docs-new', 'docs-takeover', 'docs-feature', 'docs-review'],
   minimax: ['docs-governance', 'docs-new', 'docs-takeover', 'docs-feature', 'docs-review'],
 };
-// 宿主随包资源：shared 技能的 references/ assets/ 附属目录（只对声明的宿主生效）。
+// 宿主随包资源：shared 技能的 references/ assets/ scripts/ 附属目录（只对声明的宿主生效）。
 // 两宿主都随包带全，避免技能正文里的相对链接在包内断链（ZCode 侧 1.0.0 曾只随包 SKILL.md）。
 const HOST_SKILL_RESOURCES = {
-  zcode: { 'project-lifecycle': ['references', 'assets'] },
-  minimax: { 'project-lifecycle': ['references', 'assets'] },
+  zcode: { 'project-lifecycle': ['references', 'assets', 'scripts'] },
+  minimax: { 'project-lifecycle': ['references', 'assets', 'scripts'] },
 };
 const AGENTS = ['pm', 'architect', 'backend-dev', 'frontend-dev', 'qa-engineer', 'browser-tester', 'reviewer'];
 // 官方契约的思考强度白名单（大小写敏感）；effort 只在同时声明 model 时生效。

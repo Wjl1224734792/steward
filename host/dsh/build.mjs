@@ -56,7 +56,7 @@ const LIGHT_SKILLS = [
 ];
 const SKILL_COUNT = 14;
 // 技能随包资源：shared/skills/<skill>/<dir>/ 递归同步进包，避免正文相对链接断链（对齐 zcode 侧 HOST_SKILL_RESOURCES）。
-const SKILL_RESOURCES = { 'project-lifecycle': ['references', 'assets'] };
+const SKILL_RESOURCES = { 'project-lifecycle': ['references', 'assets', 'scripts'] };
 const SKIP_SCRIPTS = new Set(['agent-config.mjs', 'agent-config-core.mjs', 'trigger.mjs', 'build.mjs']);
 
 const errors = [];
