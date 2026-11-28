@@ -2,6 +2,36 @@
 
 本仓库所有用户可见变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [3.2.0] - 2026-11-28
+
+**责任层义务卡 + 评审收敛：M/L 变更在 `done` 前必须有 `kind=change` 的独立评审，`blocking=0` 且最近连续两轮无新增。** 同时砍掉 `评审记录/README.md` 这个纯冗余索引，并把「落档三问」写进文档治理。层是义务包不是流水线：单代理按默认顺序全担，多代理 / 多 harness 按卡组装，缺省必须显式。
+
+### Added
+
+- **`project-lifecycle/references/layers.md`**（九节）：九层义务卡（需求 / 决策 / 规划 / 执行 / 测试 / 审查 / 治理 + 可选交付 / 维护），每张卡给触发、必读、产出、交接物、禁止、门禁；六条不变量；单代理默认顺序与兜底；多代理 / 多 harness 组装；severity 分级（critical/high = blocking）、判别证据（红先 / 回退验证）、轮次与终止（连续两轮无新增）、升级阀（第 3 轮转设计裁决）、外部 SOP 接线与边界。
+- **`REVIEW-RECORD.md`**：Findings 表（severity / 位置 / 根因 / 处置 / 判别证据）+ 轮次表；机读块加 `kind: docs|change`；`blocking` 等于未决 critical+high 数。
+- **G12 评审门禁**：M/L 的 `done` 必须有 `kind=change` 且 `approved` / `blocking=0`；`affects=spec` 的 `approved` 必须有 `kind=docs`；`review` 支持逗号分隔多路径；新错误码 `E-CR-REVIEW-KIND` / `E-CR-REVIEW-BLOCK`。
+
+### Changed
+
+- **`project-lifecycle` 1.4.0 → 1.5.0**：description 补责任层与 M/L 评审；§0 加多代理组装入口；§7 完成定义第 9 条、收尾九问；§10 评审收敛；§12 无独立评审上下文降级；§14 补反模式；§16 补 `layers.md`。
+- **`change-records.md`**：`review` 多路径与 `kind` 语义；`done` 进入条件、关闭清单、G12 描述、反模式（LGTM / 降级 / 自查 / 延期不记账）。
+- **`docs-seven-phase.md` / `doc-pipeline`**：评审步骤改 Findings 表；机读块示例加 `kind=docs`；分工表与复审段指向 `layers.md`；接手 SOP 的「机械修复项」术语同步。
+- **`documentation.md §5.4`**：目录树删 `评审记录/README.md`；新增「落档三问」（不可推导才落档、能推导则派生、每个落档物必须有消费者）。
+- **接线**：`scripts/templates/AGENTS.md` 红线加「按 `layers.md` 路由 + M/L 评审」；`README.md` / `README.en.md` / 根 `AGENTS.md` / `skills/AGENTS.md` / `scripts/AGENTS.md` 补入口与说明。
+
+### Removed
+
+- **`docs/07-治理/评审记录/README.md`**：`docs-gate init` 不再创建；`docs/README` 自动区块与 `doc-check` 不再索引 / 要求它。存量文件不报错、不删除，可手工移除。
+
+### Compatibility
+
+- 旧评审记录缺 `kind` 仍可用于 `affects=spec` 的 `approved`（按 `kind=docs` 兼容）；但 `done` 的 M/L 变更需要一份 `kind=change` 记录。
+- `size: S` 不触发评审门禁；CR 其余字段与状态机不变；模板件数仍 21，技能仍 4 个，G 编号仍 G1–G12。
+- 存量 `done` 的 M/L CR 在升级后会被 G12 要求补变更评审记录；补一份 `kind=change` / `approved` / `blocking=0` 的记录即可。
+
+- **回退**：`git revert v3.2.0`（撤销评审门禁与 `layers.md`，恢复旧的 `review` 单路径语义与 `评审记录/README.md` 骨架）。
+
 ## [3.1.0] - 2026-11-28
 
 **变更记账换轨：`执行步骤.md` / `开发顺序.md` 被「一变更一记录（CR）」取代。** 病根是记账单元错了——两份文档服务「一次排好的批次计划」，而输入是连续到达的需求与缺陷；单文件热点、第四份进度副本、收据哈希方向反了（`开发顺序` 在哈希内、`执行步骤` 在哈希外）。旧项目零改动兼容：旧件保留即绿灯，只给 `W-LEGACY-GOV` 警告。

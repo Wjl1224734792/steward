@@ -12,6 +12,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { normalizeNewlines, parseFrontmatter } from './frontmatter.mjs';
+import { parseReviewRecord } from './docs-state.mjs';
 
 export const CR_DIR = 'docs/07-治理/变更';
 export const CR_INDEX = `${CR_DIR}/README.md`;
@@ -170,12 +171,39 @@ export function validateChange(root, change) {
     if (!path) continue;
     if (!existsSync(join(root, path))) err('E-CR-REF', `spec 指向的文件不存在：${path}`);
   }
-  const review = stripAnchor(d.review);
-  if (review && !existsSync(join(root, review))) {
-    err('E-CR-REF', `review 指向的文件不存在：${review}`);
+  const reviews = splitList(d.review).map(stripAnchor).filter(Boolean);
+  for (const review of reviews) {
+    if (!existsSync(join(root, review))) {
+      err('E-CR-REF', `review 指向的文件不存在：${review}`);
+    }
   }
-  if (CR_REVIEW_REQUIRED_STATUSES.includes(d.status) && d.affects === 'spec' && !review) {
-    err('E-CR-REVIEW', `affects=spec 且 status=${d.status} 时必须挂 review（独立评审记录）`);
+  const size = d.size || 'M';
+  const needsReview =
+    (CR_REVIEW_REQUIRED_STATUSES.includes(d.status) && d.affects === 'spec') ||
+    (d.status === 'done' && (size === 'M' || size === 'L'));
+  if (needsReview && reviews.length === 0) {
+    err(
+      'E-CR-REVIEW',
+      d.affects === 'spec'
+        ? `affects=spec 且 status=${d.status} 时必须挂 review（文档就绪评审，kind=docs）`
+        : `size=${size} 且 status=done 时必须挂 review（变更评审，kind=change）`,
+    );
+  }
+  if (reviews.length > 0) {
+    const records = reviews.map((path) => ({ path, rec: parseReviewRecord(readText(join(root, path))) }));
+    const hasDocsReview = records.some((r) => r.rec && (r.rec.kind === 'docs' || r.rec.kind === undefined));
+    if (d.affects === 'spec' && CR_REVIEW_REQUIRED_STATUSES.includes(d.status) && !hasDocsReview) {
+      err('E-CR-REVIEW-KIND', `affects=spec 且 status=${d.status} 至少需要一份 kind=docs 的文档就绪评审`);
+    }
+    if (d.status === 'done' && (size === 'M' || size === 'L')) {
+      if (!records.some((r) => r.rec && r.rec.kind === 'change')) {
+        err('E-CR-REVIEW-KIND', 'status=done 的 M/L 变更必须有 kind=change 的评审记录');
+      }
+      const bad = records.filter((r) => !(r.rec && r.rec.status === 'approved' && Number(r.rec.blocking ?? 0) === 0));
+      if (bad.length > 0) {
+        err('E-CR-REVIEW-BLOCK', `done 时所有评审记录必须 approved 且 blocking=0：${bad.map((r) => r.path).join('、')}`);
+      }
+    }
   }
   for (const dep of splitList(d.depends)) {
     if (!existsSync(join(root, CR_DIR, `${depId(dep)}.md`))) err('E-CR-REF', `depends 指向的 CR 不存在：${dep}`);

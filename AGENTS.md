@@ -27,6 +27,7 @@
 | 文档门禁 / 快照 / 就绪收据 | `scripts/docs-gate.mjs` 头部注释（G1–G12）+ `skills/project-lifecycle/references/documentation.md` |
 | 七阶段建树 / 档位判据 / 变更联动 | `skills/project-lifecycle/references/docs-seven-phase.md` |
 | 变更记账 / CR / backlog / 旧治理文档迁移 | `skills/project-lifecycle/references/change-records.md` |
+| 责任层 / 评审分级 / 轮次收敛 / 多代理组装 | `skills/project-lifecycle/references/layers.md` |
 | 七阶段模板与写作规范 | `skills/project-lifecycle/references/doc-pipeline/README.md`（索引）+ `scripts/templates/` |
 | 投放方式 / 安装矩阵 | `README.md`「安装」节 + `install.mjs` 头部注释 |
 | 版本与变更记录 | `CHANGELOG.md` 顶部最新版本节 |

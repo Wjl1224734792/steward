@@ -76,6 +76,8 @@ let checkedLinks = 0;
 for (const file of mdFiles) {
   // 归档 CR 正文只追加、不可改：跳过死链扫描（旧链接可能已随契约删除）。
   if (/(^|\/)变更\/archive\//.test(rel(root, file))) continue;
+  // 评审记录/README.md 已停建，存量文件不再维护，也不检查其旧链接。
+  if (/(^|\/)07-治理\/评审记录\/README\.md$/.test(rel(root, file))) continue;
   const text = readFileSync(file, 'utf8');
   const lines = text.split(/\r?\n/);
   let inFence = false;
@@ -111,6 +113,8 @@ if (existsSync(docsReadme)) {
       if (/(^|\/)变更\//.test(fromRoot)) continue;
       // 07 根层活文档（开放项 / 评审状态 / ADR-索引）由 docs/README 的目录行覆盖，不逐文件列。
       if (/^docs\/07-治理\/[^/]+\.md$/.test(fromRoot)) continue;
+      // 评审记录/README.md 已停建（纯冗余索引），存量文件不再要求进大地图。
+      if (fromRoot === 'docs/07-治理/评审记录/README.md') continue;
       indexedFiles++;
       const fromDocs = rel(join(root, 'docs'), file);
       if (!indexText.includes(fromDocs) && !indexText.includes(fromRoot)) {

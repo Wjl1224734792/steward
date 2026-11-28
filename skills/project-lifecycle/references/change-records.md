@@ -16,7 +16,7 @@
 | `adr/` | 一次决策 | 一决策一文件 | `status` |
 | `变更/` | 一次变更 CR | **一变更一文件** | frontmatter 状态字段 |
 | `评审记录/` | 一次评审 | 一评审一文件 | 只追加 |
-| `评审状态.md` | 阶段门禁结论 | 单文件一页通 | 由脚本写 |
+| `评审状态.md` | 阶段门禁结论 | 单文件一页通 | 手写（`approve` 核对） |
 
 **单代理与多代理的差异只在可选字段**：必填项足以让单代理闭环（建单 → 开工 → 关单）；`owner` / `depends` / `batch` / `blocked_by` / `tracker` 在并发时才获得意义。单代理读索引，多代理跑 `backlog --conflicts`——**同一套文件，两种用法**。
 
@@ -40,7 +40,7 @@ T2 项目没有 `docs/` 树时，`tmp/<run>/01-approval … 05-record` 就是变
 | `owner` / `batch` | 否 | 负责人 / PRD 批次号 |
 | `depends` | 否 | 逗号分隔的 CR id（文件名去 `.md`） |
 | `spec` | 否 | 逗号分隔的仓库相对路径，可带 `#anchor` |
-| `review` | 否 | 独立评审记录路径；`affects=spec` 进入 `approved` 后必填 |
+| `review` | 否 | 逗号分隔的评审记录路径；`affects=spec` 进 `approved` 后至少一条 `kind=docs`；M/L 的 `done` 至少一条 `kind=change`，且全部 `approved` / `blocking=0` |
 | `blocked_by` | 否 | `status=blocked` 时必填：OP / CR / 外部依赖 |
 | `tracker` | 否 | 外部 issue 链接（可选） |
 
@@ -63,7 +63,7 @@ proposed ──AC 锁定──▶ approved ──开工──▶ doing ──证
 | `approved` | AC 非空、范围锁定；**口径变更此前已拿到就绪收据** | 开工 `doing` |
 | `doing` | 有 owner、`updated` | 证据齐 `done`；受阻 `blocked` |
 | `blocked` | `blocked_by` + 一行原因 | 解除回 `approved` / `doing` |
-| `done` | 验证证据非空 + CHANGELOG 行 + 索引已重建；口径变更收据未 stale | 重开回 `doing`（写重开原因） |
+| `done` | 验证证据非空 + CHANGELOG 行 + 索引已重建；M/L 有 `kind=change` 评审且 `blocking=0`、最近连续两轮无新增；口径变更收据未 stale | 重开回 `doing`（写重开原因） |
 | `dropped` | 一行原因 | 终态，正文保留 |
 
 ## 4. 建单门槛
@@ -90,8 +90,9 @@ proposed ──AC 锁定──▶ approved ──开工──▶ doing ──证
 1. 「验证证据」有真实命令、测试名或输出摘录（`docs-gate` G12 拦）；
 2. CHANGELOG 加一行（面向使用者；CR 面向接手者，可选链 id，不互为镜像）；
 3. 跑 `docs-gate <root> fix` 重建 CR 索引；
-4. `affects=spec` 另跑 `docs-ready check`，不得出现 `E-STATE-STALE`；
-5. `status: done` 与 `updated` 同批更新。
+4. M/L 变更：评审记录含 `kind=change`、`blocking=0`，且最近连续两轮无新增 blocking；分级、判别证据与升级阀见 [layers.md §5](layers.md)；
+5. `affects=spec` 另跑 `docs-ready check`，不得出现 `E-STATE-STALE`；
+6. `status: done` 与 `updated` 同批更新。
 
 改 CR 的状态**不会**让就绪收据失效（哈希已排除 `变更/` 与 `开放项.md`）；改 PRD/契约**会**——这正是想要的旋钮方向。
 
@@ -110,7 +111,7 @@ node .agents/scripts/docs-gate.mjs <root> backlog --conflicts       # spec 指�
 
 `backlog` 直接扫 CR frontmatter，不读索引；索引坏了不影响命令。`--topo` 视图形就是原来的「开发顺序」，但可增量、可并行、没有单文件热点。
 
-G12（`docs-gate check`）逐张校验：文件名、必填字段与枚举、`spec`/`review`/`depends` 引用存在、`affects=spec` 的评审、`done` 证据、`blocked_by`、索引逐行同步；警告只两条：正文 >120 行、bug 缺三节。
+G12（`docs-gate check`）逐张校验：文件名、必填字段与枚举、`spec`/`review`/`depends` 引用存在、`affects=spec` 的 `kind=docs` 评审、M/L 的 `done` 有 `kind=change` 且 `blocking=0`、`done` 证据、`blocked_by`、索引逐行同步；警告只两条：正文 >120 行、bug 缺三节。
 
 **无脚本降级**：照模板建 CR → 在 `变更/README.md` 的 `cr-index` 区块内按 id 插一行（保留起止标记）→ 改 `status`/`updated` → 按关闭清单人工核对 → 关闭时写 CHANGELOG。`backlog` 人工按状态与 `depends` 筛。标准不降。
 
@@ -131,4 +132,7 @@ G12（`docs-gate check`）逐张校验：文件名、必填字段与枚举、`sp
 - 在 CR 里抄规格正文 → 只放指针，超 120 行先想是不是该回写 01–06；
 - 手改 `变更/README.md` → 一律 `fix` 重建；
 - 建空壳 CR（无 AC、无影响面）→ 占位不产生价值；
-- 用 CR 代替 ADR（决策）或开放项（未决问题）→ 三类台账各归其位。
+- 用 CR 代替 ADR（决策）或开放项（未决问题）→ 三类台账各归其位；
+- 用「评审者认可 / LGTM」当终态，或把 blocking 降成 medium/low 来收敛 → 终态是计数，降级要写理由；
+- 自查冒充复审轮次 → 独立性是定义性的；
+- non-blocking 不记账 → 下一轮重提会被当成新增，永远收敛不了。

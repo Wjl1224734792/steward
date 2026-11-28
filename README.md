@@ -23,13 +23,14 @@
 | `tdd` | 红 → 绿 → 重构，测行为不测实现 | 实现新功能、修缺陷要回归测试 |
 | `verification-before-completion` | 完成前必须复跑门禁并贴真实输出 | 准备宣称「做完了 / 全绿」之前 |
 
-`project-lifecycle` 是唯一入口，按需加载文档相关的五套 reference（渐进披露，不占常驻上下文；development / maintenance / verification / memory 四份按场景加载）：
+`project-lifecycle` 是唯一入口，按需加载文档相关的六套 reference（渐进披露，不占常驻上下文；development / maintenance / verification / memory 四份按场景加载）：
 
 | 能力 | reference | 何时加载 |
 |---|---|---|
 | AGENTS 仓库 wiki：根 + 一级模块两层，功能表 / schema 映射 / 并行防冲突 R1–R5 | `references/repo-wiki.md` | 建或校验仓库 wiki、多人并行 |
 | 七阶段文档树：T0–T3 判据、建树/接手八步、变更联动、机检 → 独立评审 → 收据 | `references/docs-seven-phase.md` | 建文档基线、接手补文档、需求变更 |
 | 变更记录（CR）：一变更一文件、bug/feature 同轨、backlog 四视图、存量迁移 | `references/change-records.md` | 建单、决定下一步做什么、清理进度总表 |
+| 责任层义务卡：九层职责、单代理兜底、多代理组装、评审分级与收敛 | `references/layers.md` | 配置角色 / 多代理协作、判断能否关单 |
 | 文档三类治理：体积预算、拆册、读契约、版本快照、收缩与删除 | `references/documentation.md` | 文档越写越长、要做快照或归档 |
 | 七阶段写作规范与 21 件模板（PRD / FRD / API / DATA-MODEL / TEST-PLAN / CHANGE-RECORD …） | `references/doc-pipeline/` | 写具体文档时查条款与模板 |
 
@@ -132,7 +133,7 @@ node .agents/scripts/doc-snapshot.mjs <doc> --next v1.1 --note "..."   # 基线�
 ## 不做的事
 
 - 不做 CI/CD：门禁一律本地跑，产物是 exit code 与收据文件。
-- 不注册角色、不派子代理：技能是规范与流程，执行者是当前代理；宿主能派子代理就用，没有就串行。
+- 不注册角色、不派子代理：技能是规范与流程，执行者是当前代理；宿主能派子代理就用，没有就串行。角色到义务的映射见 `references/layers.md`，不按角色名写死。
 - 不生成第二份正文：同一规范只在一处定义，其它位置只留指针。
 
 ## 开发本仓库

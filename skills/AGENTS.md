@@ -6,7 +6,7 @@
 
 | 技能 | 一句话职责 | 入口 | 关键依赖 | 详细文档 |
 |---|---|---|---|---|
-| `project-lifecycle` | 项目全生命周期规范：接手/新建/功能/缺陷/维护/演进/发布 + AGENTS 仓库 wiki + 七阶段文档树（T0–T3）+ 变更记录（CR）+ 文档三类治理 | `project-lifecycle/SKILL.md` | `project-lifecycle/scripts/wiki-check.mjs`、`project-lifecycle/scripts/docs-check.mjs` | `project-lifecycle/references/docs-seven-phase.md`、`project-lifecycle/references/change-records.md` |
+| `project-lifecycle` | 项目全生命周期规范：接手/新建/功能/缺陷/维护/演进/发布 + AGENTS 仓库 wiki + 七阶段文档树（T0–T3）+ 变更记录（CR）+ 责任层义务卡 + 文档三类治理 | `project-lifecycle/SKILL.md` | `project-lifecycle/scripts/wiki-check.mjs`、`project-lifecycle/scripts/docs-check.mjs` | `project-lifecycle/references/docs-seven-phase.md`、`project-lifecycle/references/change-records.md`、`project-lifecycle/references/layers.md` |
 | `systematic-debugging` | 系统化调试纪律：复现 → 缩小 → 假设 → 验证 → 根因 | `systematic-debugging/SKILL.md` | 无 | — |
 | `tdd` | 测试先行纪律：红 → 绿 → 重构，测行为不测实现 | `tdd/SKILL.md` | 无 | — |
 | `verification-before-completion` | 完成前验证纪律：必须复跑门禁并贴真实输出 | `verification-before-completion/SKILL.md` | 无 | — |

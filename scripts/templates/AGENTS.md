@@ -23,6 +23,7 @@
 - 不关闭、不弱化已有测试来让门禁变绿。
 - 不提交密钥/凭据；发现密钥立即报告。
 - 只改任务单授权的文件；越界先报告。
+- 多角色/多代理协作按 project-lifecycle 技能的 references/layers.md 路由；M/L 变更 done 前必须有独立评审记录（blocking=0）。
 - {{PROJECT_RED_LINES}}
 
 ## 文档索引（T1）

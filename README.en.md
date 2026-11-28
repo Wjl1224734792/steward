@@ -23,13 +23,14 @@ A set of engineering conventions and a documentation pipeline that bind to **no 
 | `tdd` | Red → green → refactor; test behaviour, not implementation | Implementing a feature or writing a regression test |
 | `verification-before-completion` | Re-run the gates and paste real output before claiming done | Right before saying "done" or "all green" |
 
-`project-lifecycle` is the only entry point; it loads five documentation-related reference sets on demand (progressive disclosure, no standing context cost; development, maintenance, verification and memory references load per scenario):
+`project-lifecycle` is the only entry point; it loads six documentation-related reference sets on demand (progressive disclosure, no standing context cost; development, maintenance, verification and memory references load per scenario):
 
 | Capability | Reference | Load when |
 |---|---|---|
 | AGENTS repo wiki: root + first-level module pages, feature table / schema map / parallel-write rules R1–R5 | `references/repo-wiki.md` | Building or checking a repo wiki, parallel work |
 | Seven-phase docs tree: T0–T3 criteria, build/adopt in eight steps, change links, machine check → independent review → receipt | `references/docs-seven-phase.md` | Setting up a docs baseline, backfilling docs, requirement changes |
 | Change records (CR): one file per change, bugs and features in one ledger, four backlog views, legacy migration | `references/change-records.md` | Opening a change, deciding what is next, replacing progress tables |
+| Responsibility layers: nine obligation cards, single-agent fallback, multi-agent assembly, review severity and convergence | `references/layers.md` | Configuring roles / multi-agent work, deciding whether a change can close |
 | Three document classes: size budgets, splitting, read contracts, version snapshots, shrinking | `references/documentation.md` | Docs outgrowing themselves, snapshot or archive work |
 | Seven-phase writing rules and 21 templates (PRD / FRD / API / DATA-MODEL / TEST-PLAN / CHANGE-RECORD …) | `references/doc-pipeline/` | Writing an actual document |
 
@@ -113,7 +114,7 @@ Every script supports `--json`; exit 0 = pass (warnings allowed) / 1 = errors / 
 ## Non-goals
 
 - No CI/CD: gates run locally, the artefacts are exit codes and receipts.
-- No role registration or subagent dispatch: skills are rules and process; the current agent executes them.
+- No role registration or subagent dispatch: skills are rules and process; the current agent executes them. Role-to-obligation mapping lives in `references/layers.md`, not in role names.
 - No second copy of any rule: define once, point from everywhere else.
 
 ## Developing this repo

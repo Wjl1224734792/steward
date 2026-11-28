@@ -20,7 +20,7 @@
  *   G9  现版版本不得与同域 history/ 快照版本重复
  *   G10 修订表「依据」列（第 4 列）非空且可解析到现存文件（warning；--strict 时空值升 error）
  *   G11 03-plan.json 每个 task 的 docsRead 为字符串数组且路径存在（docTier=3 时不得为空）
- *   G12 变更记录（CR）frontmatter / 引用 / 证据 / 索引同步（docs/07-治理/变更/ 存在时）
+ *   G12 变更记录（CR）frontmatter / 引用 / 证据 / 索引同步；M/L 的 done 必须有 kind=change 且 approved、blocking=0 的评审（docs/07-治理/变更/ 存在时）
  *
  * init：建 docs/07-治理/{adr,评审记录,变更}/、开放项/评审状态/ADR-索引/变更索引骨架、docs/01..06/history/ 骨架、
  *       docs/README.md（含自动区块标记）与空基线。幂等：已存在一律 skip，绝不覆盖既有内容。
@@ -686,7 +686,6 @@ function runInit(root, tier) {
     [`${GOV_DIR}/评审状态.md`, SKELETON_REVIEW_STATUS],
     [`${GOV_DIR}/ADR-索引.md`, SKELETON_ADR_INDEX],
     [`${GOV_DIR}/变更/README.md`, SKELETON_CHANGE_README],
-    [`${GOV_DIR}/评审记录/README.md`, SKELETON_REVIEW_README],
     ...HISTORY_STAGES.flatMap((stage) => [
       [`docs/${stage}/history/README.md`, SKELETON_HISTORY_README],
       [`docs/${stage}/history/manifest.json`, SKELETON_MANIFEST],
@@ -930,6 +929,8 @@ function collectIndexEntries(root) {
   const push = (abs) => {
     const rel = relFrom(docsDir, abs);
     if (rel.startsWith('..') || seen.has(rel)) return;
+    // 索引不再索引索引：评审记录/README.md 已停建，存量文件不占大地图一行。
+    if (rel === `${GOV_IN_DOCS}/评审记录/README.md`) return;
     seen.set(rel, indexRow(rel));
   };
   for (const abs of walkMdFiles(join(root, GOV_DIR, 'adr'))) push(abs);
@@ -1483,15 +1484,6 @@ const SKELETON_ADR_INDEX = `# ADR 索引
 
 | 编号 | 日期 | 主题 | 状态 | 文件 |
 |---|---|---|---|---|
-`;
-
-const SKELETON_REVIEW_README = `# 评审记录索引
-
-> 活索引：每篇一行；归档轮转后跑 \`docs-gate <root> fix\` 重建 docs 自动区块。
-> 只有阶段门禁评审进本目录；run 级报告（QA / 终审 / 浏览器证据）留 \`tmp/<run>/reports/\`。
-
-| 日期 | 主题 | 结论 | 文件 |
-|---|---|---|---|
 `;
 
 const SKELETON_HISTORY_README = `# 版本快照索引

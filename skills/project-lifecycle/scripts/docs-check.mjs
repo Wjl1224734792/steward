@@ -72,9 +72,10 @@ function doCheck() {
     const fm = parseFrontmatter(text);
     const inHistory = /(^|\/)(history|archive)\//.test(r);
     const inChangeArchive = /(^|\/)变更\/archive\//.test(r);
+    const isStaleReviewIndex = /(^|\/)07-治理\/评审记录\/README\.md$/.test(r);
 
-    // 死链（归档 CR 正文只追加、不可改，跳过死链扫描）
-    if (!inChangeArchive) {
+    // 死链（归档 CR 正文只追加、不可改，跳过死链扫描；已停建的评审记录索引不再维护旧链接）
+    if (!inChangeArchive && !isStaleReviewIndex) {
       for (const l of extractLinks(text)) {
         const target = join(dirname(f), l.target);
         if (!existsSync(target)) {
@@ -88,6 +89,7 @@ function doCheck() {
 
     // 变更记录（CR）由 docs-gate G12 校验：这里只查死链，不套通用 frontmatter / 预算 / 占位符规则。
     if (/(^|\/)变更\//.test(r)) continue;
+    if (isStaleReviewIndex) continue;
 
     // AGENTS 入口纯净（与 wiki-check 重叠但独立可跑）
     if (r.endsWith('AGENTS.md')) {

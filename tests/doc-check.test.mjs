@@ -37,6 +37,17 @@ test('doc-check accepts the 07 living docs and the CR index created by docs-gate
   assert.equal(res.code, 0, `新项目不应因 07 活文档或 CR 索引报 E-UNINDEXED：${res.out}`);
 });
 
+test('doc-check does not require a stale 评审记录/README.md to be indexed', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'doc-check-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  write(root, 'AGENTS.md', '# AGENTS\n\n文档地图见 docs/README.md。\n');
+  for (const name of T1) write(root, `docs/project/${name}.md`, `# ${name}\n\n摘要见正文。\n`);
+  assert.equal(run(GATE, [root, 'init']).code, 0);
+  write(root, 'docs/07-治理/评审记录/README.md', '# 评审记录索引\n\n| 日期 | 主题 | 结论 | 文件 |\n|---|---|---|---|\n');
+  const res = run(CHECK, [root]);
+  assert.equal(res.code, 0, `评审记录/README.md 已停建，存量文件不应触发 E-UNINDEXED：${res.out}`);
+});
+
 test('doc-check skips dead links inside archived change records', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'doc-check-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));

@@ -36,7 +36,7 @@
 | DESIGN | `DESIGN.md` | 视觉 token / 主题 / 布局框架唯一权威 |
 | 前端层级规范 | `FRONTEND-RULES.md` | `.agents/rules/frontend.md` 骨架 |
 | ADR | `ADR.md` | 选型/边界决策的追加日志 |
-| 评审记录 | `REVIEW-RECORD.md` | 结论先行；机械修复项 vs 需拍板项 |
+| 评审记录 | `REVIEW-RECORD.md` | 结论先行；Findings 分级；轮次与终止；kind=docs/change |
 | 变更记录 | `CHANGE-RECORD.md` | 一变更一文件：问题/AC/非目标/影响面/证据/回滚；状态与 depends 驱动 backlog |
 | 测试方案 | `TEST-PLAN.md` | 测试金字塔/黄金集/NFR 映射/门禁清单 |
 | 提交前自检 | `PRE-COMMIT-CHECKLIST.md` | 23 项打印版检查表 |

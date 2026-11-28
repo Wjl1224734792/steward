@@ -159,6 +159,17 @@ function addCr(root, name, overrides = {}) {
   return write(root, `${GOV}/变更/${name}.md`, crBody(overrides));
 }
 
+/** A review record fixture with the machine-readable block G12 parses. */
+function addReview(root, name, { status = 'approved', blocking = 0, kind = 'change', scope = 'feature' } = {}) {
+  const block = JSON.stringify({ status, blocking, scope, kind, reviewedAt: '2026-11-28T10:00:00+08:00' });
+  const verdict = status === 'approved' ? '可进入下一阶段。' : '修复后可。';
+  return write(
+    root,
+    `${GOV}/评审记录/${name}.md`,
+    `# 评审记录：${name}\n\n## 结论\n\n${verdict}\n\n<!-- docs-review:begin -->\n${block}\n<!-- docs-review:end -->\n`,
+  );
+}
+
 // --- CLI surface -----------------------------------------------------------
 
 test('docs-gate --help prints usage and exits 0', () => {
@@ -197,6 +208,7 @@ test('docs-gate init scaffolds the 07 layers, history dirs and an index block, a
   }
   assert.ok(!existsSync(join(root, `${GOV}/执行步骤.md`)), '新项目不再生成旧治理活文档');
   assert.ok(!existsSync(join(root, `${GOV}/开发顺序.md`)), '新项目不再生成旧治理活文档');
+  assert.ok(!existsSync(join(root, `${GOV}/评审记录/README.md`)), 'init 不再创建纯冗余的评审记录索引');
   const crReadme = readFileSync(join(root, `${GOV}/变更/README.md`), 'utf8');
   assert.match(crReadme, /<!-- cr-index:begin -->/);
   assert.match(crReadme, /<!-- cr-index:end -->/);
@@ -347,7 +359,7 @@ test('G11 accepts a plan whose docsRead points at real documents', (t) => {
 
 test('G12 accepts a legal CR; index drift is an error until fix rebuilds it', (t) => {
   const root = cleanProject(t);
-  write(root, `${GOV}/评审记录/评审记录-20261128-契约.md`, '# 评审记录\n\n## 结论\n\n可进入开发。\n');
+  write(root, `${GOV}/评审记录/评审记录-20261128-契约.md`, '# 评审记录\n\n## 结论\n\n可进入开发。\n\n<!-- docs-review:begin -->\n{"status":"approved","blocking":0,"scope":"feature","kind":"docs","reviewedAt":"2026-11-28T10:00:00+08:00"}\n<!-- docs-review:end -->\n');
   addCr(root, 'CR-20261128-demo', { status: 'doing' });
   addCr(root, 'CR-20261128-spec-ok', {
     affects: 'spec',
@@ -361,7 +373,7 @@ test('G12 accepts a legal CR; index drift is an error until fix rebuilds it', (t
   const green = run(GATE, [root, 'check']);
   assert.equal(green.code, 0, `fix 后 CR 合法即绿灯：${green.out}`);
 
-  addCr(root, 'CR-20261128-demo', { status: 'done' });
+  addCr(root, 'CR-20261128-demo', { status: 'done', size: 'S' });
   const flipped = run(GATE, [root, 'check']);
   assert.equal(flipped.code, 1, '状态翻转后索引必须重建');
   assert.equal(run(GATE, [root, 'fix']).code, 0);
@@ -385,8 +397,8 @@ test('G12 rejects bad filename, missing review/evidence/blocked_by', (t) => {
   const root = cleanProject(t);
   write(root, `${GOV}/变更/bad-name.md`, crBody());
   addCr(root, 'CR-20261128-spec', { affects: 'spec', status: 'approved' });
-  addCr(root, 'CR-20261128-done', { status: 'done', body: '## 问题与影响\n\n没有证据。\n' });
-  addCr(root, 'CR-20261128-template-line', { status: 'done', body: '## 验证证据\n\n真实命令、测试名、输出摘录（`status: done` 前必填）。\n' });
+  addCr(root, 'CR-20261128-done', { status: 'done', size: 'S', body: '## 问题与影响\n\n没有证据。\n' });
+  addCr(root, 'CR-20261128-template-line', { status: 'done', size: 'S', body: '## 验证证据\n\n真实命令、测试名、输出摘录（`status: done` 前必填）。\n' });
   addCr(root, 'CR-20261128-blocked', { status: 'blocked' });
   assert.equal(run(GATE, [root, 'fix']).code, 0);
   const res = run(GATE, [root, 'check']);
@@ -420,6 +432,80 @@ test('G12 covers field/ref/frontmatter errors and the two warnings', (t) => {
   }
 });
 
+test('G12 requires a kind=change review for M/L done', (t) => {
+  const root = cleanProject(t);
+  addCr(root, 'CR-20261128-missing', { status: 'done', size: 'M' });
+  addCr(root, 'CR-20261128-docs-only', { status: 'done', size: 'M', review: `${GOV}/评审记录/评审记录-只有文档.md` });
+  addReview(root, '评审记录-只有文档', { kind: 'docs' });
+  addCr(root, 'CR-20261128-not-approved', { status: 'done', size: 'M', review: `${GOV}/评审记录/评审记录-未过.md` });
+  addReview(root, '评审记录-未过', { kind: 'change', status: 'changes-requested', blocking: 1 });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check']);
+  assert.equal(res.code, 1, res.out);
+  assert.match(res.out, /size=M 且 status=done 时必须挂 review/);
+  assert.match(res.out, /E-CR-REVIEW-KIND/);
+  assert.match(res.out, /E-CR-REVIEW-BLOCK/);
+});
+
+test('G12 accepts an M/L done CR with an approved kind=change review', (t) => {
+  const root = cleanProject(t);
+  addReview(root, '评审记录-变更-ok', { kind: 'change' });
+  addCr(root, 'CR-20261128-ok', { status: 'done', size: 'L', review: `${GOV}/评审记录/评审记录-变更-ok.md` });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check']);
+  assert.equal(res.code, 0, res.out);
+});
+
+test('G12 spec approved needs kind=docs, not a change review', (t) => {
+  const root = cleanProject(t);
+  addReview(root, '评审记录-变更', { kind: 'change' });
+  addCr(root, 'CR-20261128-spec-wrong', { affects: 'spec', status: 'approved', review: `${GOV}/评审记录/评审记录-变更.md` });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check']);
+  assert.equal(res.code, 1, res.out);
+  assert.match(res.out, /E-CR-REVIEW-KIND/);
+});
+
+test('G12 accepts spec done with docs + change reviews', (t) => {
+  const root = cleanProject(t);
+  addReview(root, '评审记录-文档-ok', { kind: 'docs' });
+  addReview(root, '评审记录-变更-ok', { kind: 'change' });
+  addCr(root, 'CR-20261128-spec-ok', {
+    affects: 'spec',
+    status: 'done',
+    size: 'M',
+    review: `${GOV}/评审记录/评审记录-文档-ok.md, ${GOV}/评审记录/评审记录-变更-ok.md`,
+  });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check']);
+  assert.equal(res.code, 0, res.out);
+});
+
+test('G12 accepts a legacy docs review record without kind', (t) => {
+  const root = cleanProject(t);
+  write(root, `${GOV}/评审记录/评审记录-旧.md`, '# 评审记录\n\n<!-- docs-review:begin -->\n{"status":"approved","blocking":0,"scope":"feature"}\n<!-- docs-review:end -->\n');
+  addCr(root, 'CR-20261128-spec-legacy', { affects: 'spec', status: 'approved', review: `${GOV}/评审记录/评审记录-旧.md` });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check']);
+  assert.equal(res.code, 0, res.out);
+});
+
+test('G12 exempts size S from the change review gate', (t) => {
+  const root = cleanProject(t);
+  addCr(root, 'CR-20261128-small', { status: 'done', size: 'S' });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check']);
+  assert.equal(res.code, 0, res.out);
+});
+
+test('fix does not index a stale 评审记录/README.md', (t) => {
+  const root = cleanProject(t);
+  write(root, `${GOV}/评审记录/README.md`, '# 评审记录索引\n\n| 日期 | 主题 | 结论 | 文件 |\n|---|---|---|---|\n');
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const readme = readFileSync(join(root, 'docs/README.md'), 'utf8');
+  assert.ok(!readme.includes('评审记录/README.md'), '评审记录索引不应再进 docs/README 大地图');
+});
+
 test('G4 downgrades legacy 执行步骤/开发顺序 to warnings', (t) => {
   const root = cleanProject(t);
   write(root, `${GOV}/执行步骤.md`, '# 执行步骤\n\n> 已弃用：内容迁至 变更/ 与 开放项.md。\n');
@@ -434,7 +520,7 @@ test('backlog sorts open CRs by priority then batch and filters by batch', (t) =
   addCr(root, 'CR-20261128-a', { priority: 'P1', batch: 'B1' });
   addCr(root, 'CR-20261128-b', { priority: 'P0', batch: 'B2' });
   addCr(root, 'CR-20261128-c', { priority: 'P2' });
-  addCr(root, 'CR-20261128-d', { status: 'done' });
+  addCr(root, 'CR-20261128-d', { status: 'done', size: 'S' });
   assert.equal(run(GATE, [root, 'fix']).code, 0);
   const res = run(GATE, [root, 'backlog', '--json']);
   assert.equal(res.code, 0, res.out);

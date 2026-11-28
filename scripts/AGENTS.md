@@ -7,7 +7,7 @@
 | 脚本 | 一句话职责 | 入口 | 关键依赖 | 详细文档 |
 |---|---|---|---|---|
 | `docs-ready.mjs` | 文档就绪闭环门：init 范围声明 / check 机检 / approve 签发收据 / status | `docs-ready.mjs` | `lib/docs-state.mjs`、`.agents/docs-state.json` | `skills/project-lifecycle/references/docs-seven-phase.md` §5 |
-| `docs-gate.mjs` | 文档治理门禁 G1–G12 + `init` 骨架 + `fix` 索引重建 + `backlog` 变更视图 | `docs-gate.mjs` | `.agents/docs.config.json`（兼容旧 `steward.config.json`） | `skills/project-lifecycle/references/documentation.md` §1–§6、`skills/project-lifecycle/references/change-records.md` §6 |
+| `docs-gate.mjs` | 文档治理门禁 G1–G12（含 M/L 评审 kind/blocking=0）+ `init` 骨架 + `fix` 索引重建 + `backlog` 变更视图 | `docs-gate.mjs` | `.agents/docs.config.json`（兼容旧 `steward.config.json`） | `skills/project-lifecycle/references/documentation.md` §1–§6、`skills/project-lifecycle/references/change-records.md` §6 |
 | `doc-snapshot.mjs` | 基线文档版本快照：history/ 归档 + manifest sha256 + 修订表 + superseded-by（幂等） | `doc-snapshot.mjs` | 目标文档 frontmatter `version` | `skills/project-lifecycle/references/documentation.md` §6 |
 | `take-over.mjs` | 接手存量：扫描仓库 + `--write` 生成根 AGENTS.md 与 `docs/project/` 六件 | `take-over.mjs` | `templates/` | `skills/project-lifecycle/references/docs-seven-phase.md` §3 |
 | `doc/doc-init.mjs` | 建 `docs/01..07` 七阶段树 + `.agents/{rules,designs}` 骨架（幂等） | `doc/doc-init.mjs` | `.agents/docs.config.json` 的 `docTier` | `doc/README.md` |
