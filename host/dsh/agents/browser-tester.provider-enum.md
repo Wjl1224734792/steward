@@ -1,1 +1,0 @@
-"playwright" | "sidebar" | "manual"

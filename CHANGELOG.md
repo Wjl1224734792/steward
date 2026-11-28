@@ -2,6 +2,39 @@
 
 本仓库所有用户可见变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2.0.0] - 2026-11-28
+
+**破坏性重构：仓库从「三宿主插件」转为「通用 Agent Skills 投放集」。** 之前的所有插件形态（ZCode / MiniMax / DSH 三个宿主包、角色流水线、斜杠命令、hooks、规划与 Bug 门禁、构建器与槽位渲染）全部移除；仓库只保留技能正文、它们必需的门禁脚本与模板，以及一个投放器。
+
+### Added
+
+- **`install.mjs`**：零依赖投放器。`--dest <目标仓库>`（项目级 → `.agents/`）/ `--user`（用户级 → `~/.agents/`）/ `--check`（只报差异，有差异 exit 1）/ `--only a,b`（子集）。幂等：逐文件比内容，一致跳过；不删目标侧多余文件。配套 `tests/install.test.mjs`（4 例）。
+- **仓库契约测试**：`tests/dropin-skills.test.mjs`（十个技能齐全、frontmatter 合法、无 `@@SLOT`、无宿主专有名词、门禁脚本零 npm 依赖）、`tests/skills-integrity.test.mjs`（技能内相对链接全部可达、脚本 import 目标存在、frontmatter 只用标准键）、`tests/docs-gate.test.mjs` + `tests/docs-ready.test.mjs`（门禁脚本端到端，自宿主测试迁入）。
+- **仓库自身的 AGENTS wiki 示范**：根 `AGENTS.md`（子系统总图 + 红线 + 改什么先读什么 + 命令）+ `skills/AGENTS.md` + `scripts/AGENTS.md` 两层模块页，即 `project-lifecycle` 新增的 repo-wiki 口径的落地样例。
+- **`project-lifecycle` 1.2.0**（随 v2.0.0 一并交付）：新增 `references/repo-wiki.md`（根 + 一级模块两层 AGENTS 承载仓库 wiki、功能/服务索引、schema/SQL 数据资产映射、五条并行防冲突规则）、`scripts/wiki-check.mjs`、`scripts/docs-check.mjs`（check / fix / snapshot）与 21 例测试；`documentation.md` 新增 §3.5 收缩与删除（burn-down）。
+
+### Changed
+
+- **技能位置**：`shared/skills/*` → `skills/*`（扁平化，十个技能即仓库根的一级目录）。
+- **门禁脚本归一**：`docs-ready.mjs` / `docs-gate.mjs` / `doc-snapshot.mjs` / `lib/docs-state.mjs`（原三份并列宿主实现）与 `take-over.mjs`、`doc/{doc-init,doc-check,guard-naming}.mjs`、`templates/` 统一到根 `scripts/`，成为单一正文源。
+- **模板库**：`zcode/skills/steward/references/doc-pipeline/`（33 件）→ `skills/docs-rules/references/doc-pipeline/`；`docs-new` / `docs-review` / `docs-rules` 的路径引用改为相对链接，脱离任何插件包。
+- **配置与状态文件**：项目配置改读 `.agents/docs.config.json`（兼容旧 `steward.config.json`、`.steward/steward.config.json`）；就绪状态改落 `.agents/docs-state.json`。
+- **去宿主化**：技能正文与脚本注释清除宿主专有名词（插件名、斜杠命令、子代理名册、`steward_dispatch`、`PreToolUse`）；「派 backend-dev / frontend-dev」改为中性的「开始实现」；「03-plan.json / validate-plan 机检」改为「任务单必读文档清单 + `docs-ready check`」；`tmp/steward/<run>/` → `tmp/<run>/`。
+- **README / README.en.md**：重写为安装矩阵（Codex / pi / opencode / Claude Code / ZCode / DSH / 其它）、十个技能表、门禁脚本用法与「不做的事」。
+- **.gitignore**：只保留 `tmp/`、`.zcode/`、`/.agents/`、`*.bak`。
+
+### Removed
+
+- `zcode/`、`minimax/`、`dsh/` 三个宿主插件包与其构建器（`zcode/scripts/build.mjs`、`host/dsh/build.mjs`）、槽位渲染、`@@SLOT@@` 协议。
+- 角色流水线：`pm` / `architect` / `backend-dev` / `frontend-dev` / `qa-engineer` / `browser-tester` / `reviewer` 七个 agent 正文与名册、`steward.body.md` 主技能、`using-steward` 路由技能、`agent-settings` 技能。
+- 宿主侧机制与脚本：斜杠命令、hooks（含文档守卫）、`maintain.mjs` / `run-state.mjs` / `validate-config.mjs` / `validate-plan.mjs` / `verify.mjs`、Mini App / 面板 / 看板相关全部代码。
+- `docs/ROADMAP.md`、`docs/ROADMAP-STATUS.md`、`docs/README.md` 与架构 SVG（历史版本见下方各条与 git 历史）。
+
+### Migration
+
+- 已安装过插件的机器：ZCode / MiniMax / DSH 的插件将不再更新（marketplace 指向的 `dev-team/zcode` 已不存在），按需卸载；改用 `node install.mjs --dest <仓库>` 或 `--user`。
+- 已投放的旧项目：把 `.agents/scripts/` 用新仓库覆盖一次即可；旧 `steward.config.json` 与 `.steward/docs-state.json` 仍被兼容读取，可择机迁移到 `.agents/`。
+
 ## [ZCode 1.3.3 / MiniMax 1.6.0 / DSH 1.6.0] - 2026-11-25
 
 ### Added
@@ -925,7 +958,7 @@
 
 ## [ZCode 0.7.0 / MiniMax 1.5.0] - 2026-11-06
 
-对应路线图 P2（v0.7+）——演进；证据见 [docs/ROADMAP-STATUS.md](docs/ROADMAP-STATUS.md)。
+对应路线图 P2（v0.7+）——演进；证据见 `docs/ROADMAP-STATUS.md`。
 
 ### Added（功能）
 
@@ -948,7 +981,7 @@ guard.mjs 三模式真实 stdin 用例全过（拦/放/坏 JSON fail-open，双�
 
 ## [ZCode 0.6.0 / MiniMax 1.4.0] - 2026-11-06
 
-对应路线图 P1（v0.6）——维护循环 + 证据 + 学习；证据见 [docs/ROADMAP-STATUS.md](docs/ROADMAP-STATUS.md)。
+对应路线图 P1（v0.6）——维护循环 + 证据 + 学习；证据见 `docs/ROADMAP-STATUS.md`。
 
 ### Added（功能）
 
@@ -971,7 +1004,7 @@ guard.mjs 三模式真实 stdin 用例全过（拦/放/坏 JSON fail-open，双�
 
 ## [ZCode 0.5.0 / MiniMax 1.3.0] - 2026-11-06
 
-对应路线图 [docs/ROADMAP.md](docs/ROADMAP.md) P0（v0.5）——可信变更 + Bug 通道 MVP；交付状态与证据见 [docs/ROADMAP-STATUS.md](docs/ROADMAP-STATUS.md)。
+对应路线图 `docs/ROADMAP.md` P0（v0.5）——可信变更 + Bug 通道 MVP；交付状态与证据见 `docs/ROADMAP-STATUS.md`。
 
 ### Added（功能）
 
