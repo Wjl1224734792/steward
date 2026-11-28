@@ -20,7 +20,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, isAbsolute, join, resolve } from 'node:path';
 import {
-  DEFAULT_HASH_EXCLUDE,
   PHASE_IDS,
   REVIEW_BEGIN,
   REVIEW_END,
@@ -29,6 +28,7 @@ import {
   checkReadiness,
   computeDocsHash,
   defaultState,
+  effectiveHashExclude,
   parseReviewRecord,
   readState,
   statePath,
@@ -290,7 +290,7 @@ function runStatus() {
   }
   const state = read.state;
   const shape = validateState(state);
-  const hashResult = computeDocsHash(root, state.hashExclude ?? DEFAULT_HASH_EXCLUDE);
+  const hashResult = computeDocsHash(root, effectiveHashExclude(state));
   const stale = state.ok === true && hashResult.ok && typeof state.docsHash === 'string' && state.docsHash !== hashResult.hash;
   const ok = shape.length === 0 && state.ok === true && !stale && state.review?.status === 'approved';
   const payload = {

@@ -11,8 +11,8 @@
  *
  * 核心约定：
  *   - 阶段条目是**显式声明**（required / na + 理由），不做「猜你要不要」；
- *   - docsHash 只覆盖口径类文档，排除开发期必然变动的执行步骤 / 评审状态 / 评审记录，
- *     否则销一次项就要重新过一遍评审；
+ *   - docsHash 只覆盖口径类文档，排除开发期必然变动的变更记录 / 开放项 / 评审状态 / 评审记录，
+ *     否则销一次项、翻一次状态就要重新过一遍评审；
  *   - 失败一律给出可执行修复路径与错误码，不静默通过。
  */
 import { createHash } from 'node:crypto';
@@ -28,15 +28,29 @@ export const SCOPES = ['new', 'takeover', 'feature'];
 /** 阶段归属：dev = 不通过就不许派开发；delivery = 交付前补齐即可，不拦派发。 */
 export const GATES = ['dev', 'delivery'];
 
-/** 默认哈希排除项：开发期正常变动的治理活文档。 */
+/** 默认哈希排除项：开发期正常变动的治理活文档与记录（状态翻转不该让收据失效）。 */
 export const DEFAULT_HASH_EXCLUDE = [
-  'docs/07-治理/执行步骤.md',
+  'docs/07-治理/变更/',
+  'docs/07-治理/开放项.md',
   'docs/07-治理/评审状态.md',
   'docs/07-治理/评审记录/',
+  // 旧治理活文档：只读兼容；排除以免存量项目改弃用说明就让收据失效。
+  'docs/07-治理/执行步骤.md',
+  'docs/07-治理/开发顺序.md',
 ];
 
 export const MAX_HASH_FILES = 5000;
 export const MAX_HASH_BYTES = 20 * 1024 * 1024;
+
+/**
+ * 生效的哈希排除项 = 默认治理记录 + 状态文件里的自定义项。
+ * 必须 union 而不是覆盖：旧状态文件的 hashExclude 是 init 时快照，缺新默认项时
+ * 会让存量项目一建 `变更/` 就永久打爆收据（每次 CR 状态翻转都 E-STATE-STALE）。
+ */
+export function effectiveHashExclude(state) {
+  const configured = Array.isArray(state?.hashExclude) ? state.hashExclude : [];
+  return [...new Set([...DEFAULT_HASH_EXCLUDE, ...configured])];
+}
 /** 必填文档的「空壳」下限：去 frontmatter 与空白后的字符数。 */
 export const THIN_CHARS = 200;
 
@@ -70,7 +84,7 @@ export const PHASES = [
     dir: 'docs/07-治理',
     gate: 'dev',
     groups: [],
-    exact: ['执行步骤.md', '开发顺序.md', 'ADR-索引.md'],
+    exact: ['开放项.md', '评审状态.md', 'ADR-索引.md', '变更/README.md'],
   },
   { id: '部署', dir: 'docs/02-架构', gate: 'delivery', groups: [['*部署*.md']], exact: [] },
 ];
@@ -441,7 +455,7 @@ export function checkReadiness({ root, planPath = null, gate = 'dev', strict = f
   }
   info.scope = state.scope;
 
-  const hashResult = computeDocsHash(root, state.hashExclude ?? DEFAULT_HASH_EXCLUDE);
+  const hashResult = computeDocsHash(root, effectiveHashExclude(state));
   if (!hashResult.ok) {
     errors.push({ id: 'E-STATE-SCHEMA', message: hashResult.error });
   } else {

@@ -64,7 +64,7 @@
 ### 命名补充：编码 What，不编码 When（生成规范时必写一条）
 - 目录 / 文件名回答「这是什么」，不回答「第几批」。波次 / 子批 / 工单 / 优先级编号（`W1` `w7.2` `S3` `OP-142` `P1` `篇二十七` `第3批`）**一律不进代码产物名**（源码 / 测试 / 迁移目录 / 种子 / 脚本 / E2E / 性能脚本）。
 - 正反例：`attendance.foreman-scope-convergence.test.ts` ← `w8s4.op142.foreman-convergence.test.ts`；`<时间戳>_overtime_remark/` ← `<时间戳>_w7_2_overtime_remark/`；`dashboard.spec.ts` ← `w6-dashboard.spec.ts`；`seed-dashboard-demo.ts` ← `seed-w6.ts`。
-- 阶段归属写进度 SSOT（执行步骤）与评审记录；commit message 可带波次（历史坐标），文件名不带（长期资产）。
+- 阶段归属写 CR 与评审记录；commit message 可带波次（历史坐标），文件名不带（长期资产）。
 - 允许：编号本身是业务标识符的（报表 `R1~R8`、状态枚举、`S3`、`k6`、`h5`、`v1`）；文档层标识（ADR / 评审记录日期 / `GT-xx`）不受代码命名约束，但 `GT` / `OP` 编号禁进代码文件名——避坑写法是写进用例名或文件头注释。
 - 落机检：**新项目**直接上 filename guard（零容忍）；**存量项目**用棘轮基线 —— 已应用迁移进 `[FROZEN]`（改名会造成迁移漂移），其余存量进 `[BURN-DOWN]`，守卫对「新违规」与「已失效条目」双红灯，强制只减不增。脚本与 SOP → `naming-guard.md`。
 

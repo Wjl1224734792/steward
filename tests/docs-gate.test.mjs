@@ -2,7 +2,7 @@
  * docs-gate.test.mjs — 文档治理门禁脚本的端到端用例。
  *
  * 覆盖：
- *   - docs-gate.mjs 的 check / init / fix 与 G1–G11 检查矩阵（每条都能被 fixture 触发或放行）
+ *   - docs-gate.mjs 的 check / init / fix / backlog 与 G1–G12 检查矩阵（每条都能被 fixture 触发或放行）
  *   - doc-snapshot.mjs 的九步快照算法与幂等（二次执行 skip）
  *
  * 全部在 os.tmpdir() 下建临时项目，跑真实进程，断言退出码与关键输出（G 编号 / skip），
@@ -132,6 +132,33 @@ superseded-by: ../${PRD_NAME}.md
   return rel;
 }
 
+/** A CR fixture: legal by default; override frontmatter fields or the body. */
+function crBody(overrides = {}) {
+  const fields = {
+    title: '演示变更',
+    type: 'chore',
+    affects: 'impl',
+    status: 'proposed',
+    priority: 'P2',
+    size: 'M',
+    updated: '2026-11-28',
+    ...overrides,
+  };
+  const body = fields.body ?? '## 问题与影响\n\n演示。\n\n## 验收标准（AC）\n\n- [ ] AC1\n\n## 非目标\n\n无。\n\n## 影响面与实施顺序\n\n单文件。\n\n## 验证证据\n\n`node --test` 全绿。\n\n## 回滚\n\nrevert。\n';
+  delete fields.body;
+  const lines = ['---'];
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined || value === '') continue;
+    lines.push(`${key}: ${value}`);
+  }
+  lines.push('---', '', body);
+  return lines.join('\n');
+}
+
+function addCr(root, name, overrides = {}) {
+  return write(root, `${GOV}/变更/${name}.md`, crBody(overrides));
+}
+
 // --- CLI surface -----------------------------------------------------------
 
 test('docs-gate --help prints usage and exits 0', () => {
@@ -140,6 +167,7 @@ test('docs-gate --help prints usage and exits 0', () => {
   assert.match(help.out, /check/);
   assert.match(help.out, /init/);
   assert.match(help.out, /fix/);
+  assert.match(help.out, /backlog/);
 });
 
 test('docs-gate rejects a missing root with exit 2', (t) => {
@@ -155,10 +183,11 @@ test('docs-gate init scaffolds the 07 layers, history dirs and an index block, a
   for (const rel of [
     `${GOV}/adr`,
     `${GOV}/评审记录`,
-    `${GOV}/执行步骤.md`,
-    `${GOV}/开发顺序.md`,
+    `${GOV}/变更`,
+    `${GOV}/开放项.md`,
     `${GOV}/评审状态.md`,
     `${GOV}/ADR-索引.md`,
+    `${GOV}/变更/README.md`,
     `${PRD_DIR}/history/README.md`,
     `${PRD_DIR}/history/manifest.json`,
     'docs/README.md',
@@ -166,6 +195,11 @@ test('docs-gate init scaffolds the 07 layers, history dirs and an index block, a
   ]) {
     assert.ok(existsSync(join(root, rel)), `init 应创建 ${rel}`);
   }
+  assert.ok(!existsSync(join(root, `${GOV}/执行步骤.md`)), '新项目不再生成旧治理活文档');
+  assert.ok(!existsSync(join(root, `${GOV}/开发顺序.md`)), '新项目不再生成旧治理活文档');
+  const crReadme = readFileSync(join(root, `${GOV}/变更/README.md`), 'utf8');
+  assert.match(crReadme, /<!-- cr-index:begin -->/);
+  assert.match(crReadme, /<!-- cr-index:end -->/);
   const readme = readFileSync(join(root, 'docs/README.md'), 'utf8');
   assert.match(readme, /<!-- docs-gate:index:begin -->/);
   assert.match(readme, /<!-- docs-gate:index:end -->/);
@@ -193,7 +227,7 @@ test('docs-gate --json reports a machine-readable result', (t) => {
   assert.equal(typeof parsed.checked.docs, 'number');
 });
 
-// --- G1–G11 ----------------------------------------------------------------
+// --- G1–G12 ----------------------------------------------------------------
 
 test('G1 flags a living document that outgrows its budget', (t) => {
   const root = cleanProject(t);
@@ -309,6 +343,145 @@ test('G11 accepts a plan whose docsRead points at real documents', (t) => {
   }, null, 2)}\n`);
   const res = run(GATE, [root, 'check']);
   assert.equal(res.code, 0, res.out);
+});
+
+test('G12 accepts a legal CR; index drift is an error until fix rebuilds it', (t) => {
+  const root = cleanProject(t);
+  write(root, `${GOV}/评审记录/评审记录-20261128-契约.md`, '# 评审记录\n\n## 结论\n\n可进入开发。\n');
+  addCr(root, 'CR-20261128-demo', { status: 'doing' });
+  addCr(root, 'CR-20261128-spec-ok', {
+    affects: 'spec',
+    status: 'approved',
+    review: `${GOV}/评审记录/评审记录-20261128-契约.md`,
+  });
+  const drift = run(GATE, [root, 'check']);
+  assert.equal(drift.code, 1, drift.out);
+  assert.match(drift.out, /E-CR-INDEX/);
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const green = run(GATE, [root, 'check']);
+  assert.equal(green.code, 0, `fix 后 CR 合法即绿灯：${green.out}`);
+
+  addCr(root, 'CR-20261128-demo', { status: 'done' });
+  const flipped = run(GATE, [root, 'check']);
+  assert.equal(flipped.code, 1, '状态翻转后索引必须重建');
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  assert.equal(run(GATE, [root, 'check']).code, 0);
+
+  // 区块外的手工索引行：check 报错，fix 清掉后才绿（检查范围 = 修复范围）。
+  const crReadme = join(root, `${GOV}/变更/README.md`);
+  writeFileSync(crReadme, `${readFileSync(crReadme, 'utf8')}\n| [CR-20260101-old](CR-20260101-old.md) | chore | done | P2 | M | 旧 | 2026-01-01 |\n`, 'utf8');
+  const stray = run(GATE, [root, 'check']);
+  assert.equal(stray.code, 1, stray.out);
+  assert.match(stray.out, /区块外手工行/);
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  assert.ok(!readFileSync(crReadme, 'utf8').includes('CR-20260101-old'), 'fix 应清掉区块外的手工行');
+  assert.equal(run(GATE, [root, 'check']).code, 0);
+  const again = run(GATE, [root, 'fix']);
+  assert.equal(again.code, 0);
+  assert.match(again.out, /unchanged\s+docs\/07-治理\/变更\/README\.md/, '二次 fix 应报 unchanged');
+});
+
+test('G12 rejects bad filename, missing review/evidence/blocked_by', (t) => {
+  const root = cleanProject(t);
+  write(root, `${GOV}/变更/bad-name.md`, crBody());
+  addCr(root, 'CR-20261128-spec', { affects: 'spec', status: 'approved' });
+  addCr(root, 'CR-20261128-done', { status: 'done', body: '## 问题与影响\n\n没有证据。\n' });
+  addCr(root, 'CR-20261128-template-line', { status: 'done', body: '## 验证证据\n\n真实命令、测试名、输出摘录（`status: done` 前必填）。\n' });
+  addCr(root, 'CR-20261128-blocked', { status: 'blocked' });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check']);
+  assert.equal(res.code, 1, res.out);
+  for (const code of ['E-CR-NAME', 'E-CR-REVIEW', 'E-CR-EVIDENCE', 'E-CR-BLOCKED']) {
+    assert.match(res.out, new RegExp(code));
+  }
+});
+
+test('G12 reports a missing CR index file', (t) => {
+  const root = cleanProject(t);
+  addCr(root, 'CR-20261128-demo', { status: 'proposed' });
+  rmSync(join(root, `${GOV}/变更/README.md`), { force: true });
+  const res = run(GATE, [root, 'check']);
+  assert.equal(res.code, 1, res.out);
+  assert.match(res.out, /缺 变更\/README\.md/);
+});
+
+test('G12 covers field/ref/frontmatter errors and the two warnings', (t) => {
+  const root = cleanProject(t);
+  addCr(root, 'CR-20261128-bad-enum', { type: 'nope', affects: 'nope' });
+  addCr(root, 'CR-20261128-bad-ref', { spec: 'docs/03-契约/不存在.md', depends: 'CR-20260101-missing' });
+  write(root, `${GOV}/变更/CR-20261128-unclosed.md`, '---\ntitle: 未闭合\n');
+  addCr(root, 'CR-20261128-bug', { type: 'bug', body: '## 问题与影响\n\n缺三节。\n' });
+  addCr(root, 'CR-20261128-long', { body: `## 问题与影响\n\n${'正文行。\n'.repeat(130)}` });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'check']);
+  assert.equal(res.code, 1, res.out);
+  for (const code of ['E-CR-FIELD', 'E-CR-REF', 'E-CR-FRONTMATTER', 'W-CR-BUG-SECTIONS', 'W-CR-LONG']) {
+    assert.match(res.out, new RegExp(code));
+  }
+});
+
+test('G4 downgrades legacy 执行步骤/开发顺序 to warnings', (t) => {
+  const root = cleanProject(t);
+  write(root, `${GOV}/执行步骤.md`, '# 执行步骤\n\n> 已弃用：内容迁至 变更/ 与 开放项.md。\n');
+  write(root, `${GOV}/开发顺序.md`, '# 开发顺序\n\n> 已弃用：依赖顺序写 CR 的 depends。\n');
+  const res = run(GATE, [root, 'check']);
+  assert.equal(res.code, 0, `旧件只告警不该红：${res.out}`);
+  assert.match(res.out, /W-LEGACY-GOV/);
+});
+
+test('backlog sorts open CRs by priority then batch and filters by batch', (t) => {
+  const root = cleanProject(t);
+  addCr(root, 'CR-20261128-a', { priority: 'P1', batch: 'B1' });
+  addCr(root, 'CR-20261128-b', { priority: 'P0', batch: 'B2' });
+  addCr(root, 'CR-20261128-c', { priority: 'P2' });
+  addCr(root, 'CR-20261128-d', { status: 'done' });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const res = run(GATE, [root, 'backlog', '--json']);
+  assert.equal(res.code, 0, res.out);
+  assert.deepEqual(JSON.parse(res.out).items.map((item) => item.id), ['CR-20261128-b', 'CR-20261128-a', 'CR-20261128-c']);
+  const filtered = run(GATE, [root, 'backlog', '--batch', 'B1', '--json']);
+  assert.deepEqual(JSON.parse(filtered.out).items.map((item) => item.id), ['CR-20261128-a']);
+});
+
+test('backlog --topo orders dependencies and fails on a cycle', (t) => {
+  const root = cleanProject(t);
+  addCr(root, 'CR-20261128-first', { priority: 'P2' });
+  addCr(root, 'CR-20261128-second', { priority: 'P0', depends: 'CR-20261128-first.md' });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const ordered = run(GATE, [root, 'backlog', '--topo', '--json']);
+  assert.equal(ordered.code, 0, ordered.out);
+  assert.deepEqual(JSON.parse(ordered.out).items.map((item) => item.id), ['CR-20261128-first', 'CR-20261128-second']);
+
+  addCr(root, 'CR-20261128-first', { priority: 'P2', depends: 'CR-20261128-second' });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const cycle = run(GATE, [root, 'backlog', '--topo', '--json']);
+  assert.equal(cycle.code, 1, cycle.out);
+  const parsed = JSON.parse(cycle.out);
+  assert.equal(parsed.ok, false);
+  assert.ok(Array.isArray(parsed.cycle) && parsed.cycle.length >= 3, '应打印环路径');
+});
+
+test('backlog --stale finds long-running work and --conflicts reports spec overlap', (t) => {
+  const root = cleanProject(t);
+  const today = new Date().toISOString().slice(0, 10);
+  addCr(root, 'CR-20261128-old', { status: 'doing', updated: '2026-01-01', spec: `${PRD_DIR}/${PRD_NAME}.md#背景` });
+  addCr(root, 'CR-20261128-new', { status: 'doing', updated: today, spec: `${PRD_DIR}/${PRD_NAME}.md` });
+  assert.equal(run(GATE, [root, 'fix']).code, 0);
+  const stale = run(GATE, [root, 'backlog', '--stale', '14', '--json']);
+  assert.equal(stale.code, 0, stale.out);
+  assert.deepEqual(JSON.parse(stale.out).items.map((item) => item.id), ['CR-20261128-old']);
+  const conflicts = run(GATE, [root, 'backlog', '--conflicts', '--json']);
+  assert.equal(conflicts.code, 0, conflicts.out);
+  assert.equal(JSON.parse(conflicts.out).conflicts.length, 1);
+});
+
+test('backlog-only flags are rejected on other commands', (t) => {
+  const root = cleanProject(t);
+  assert.equal(run(GATE, [root, 'check', '--topo']).code, 2);
+  assert.equal(run(GATE, [root, 'backlog', '--stale', '0']).code, 2);
+  assert.equal(run(GATE, [root, 'backlog', '--stale', 'abc']).code, 2);
+  assert.equal(run(GATE, [root, 'backlog', '--batch', '']).code, 2);
+  assert.equal(run(GATE, [root, 'backlog', '--baseline-write']).code, 2);
 });
 
 // --- doc-snapshot ----------------------------------------------------------

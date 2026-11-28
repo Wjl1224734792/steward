@@ -23,14 +23,15 @@
 | `tdd` | 红 → 绿 → 重构，测行为不测实现 | 实现新功能、修缺陷要回归测试 |
 | `verification-before-completion` | 完成前必须复跑门禁并贴真实输出 | 准备宣称「做完了 / 全绿」之前 |
 
-`project-lifecycle` 是唯一入口，按需加载文档相关的四套 reference（渐进披露，不占常驻上下文；development / maintenance / verification / memory 四份按场景加载）：
+`project-lifecycle` 是唯一入口，按需加载文档相关的五套 reference（渐进披露，不占常驻上下文；development / maintenance / verification / memory 四份按场景加载）：
 
 | 能力 | reference | 何时加载 |
 |---|---|---|
 | AGENTS 仓库 wiki：根 + 一级模块两层，功能表 / schema 映射 / 并行防冲突 R1–R5 | `references/repo-wiki.md` | 建或校验仓库 wiki、多人并行 |
 | 七阶段文档树：T0–T3 判据、建树/接手八步、变更联动、机检 → 独立评审 → 收据 | `references/docs-seven-phase.md` | 建文档基线、接手补文档、需求变更 |
+| 变更记录（CR）：一变更一文件、bug/feature 同轨、backlog 四视图、存量迁移 | `references/change-records.md` | 建单、决定下一步做什么、清理进度总表 |
 | 文档三类治理：体积预算、拆册、读契约、版本快照、收缩与删除 | `references/documentation.md` | 文档越写越长、要做快照或归档 |
-| 七阶段写作规范与 22 件模板（PRD / FRD / API / DATA-MODEL / TEST-PLAN …） | `references/doc-pipeline/` | 写具体文档时查条款与模板 |
+| 七阶段写作规范与 21 件模板（PRD / FRD / API / DATA-MODEL / TEST-PLAN / CHANGE-RECORD …） | `references/doc-pipeline/` | 写具体文档时查条款与模板 |
 
 自带两个零依赖机检脚本（可选加速器；没有 Node 就按 reference 的人工清单执行，标准不降）：
 
@@ -117,7 +118,8 @@ cp -r "$repo"/scripts/* "$dst/scripts/"
 
 node .agents/scripts/doc/doc-init.mjs <root> --tier 3 --write   # 建 01..07 树 + 规则/设计目录（幂等）
 node .agents/scripts/docs-gate.mjs <root> init                  # 治理分层 + 自动索引区块
-node .agents/scripts/docs-gate.mjs <root>                       # G1–G11 治理门禁
+node .agents/scripts/docs-gate.mjs <root>                       # G1–G12 治理门禁
+node .agents/scripts/docs-gate.mjs <root> backlog [--topo] [--stale N] [--conflicts]   # 变更待办 / 依赖拓扑
 node .agents/scripts/doc/doc-check.mjs <root>                   # T1 / 索引 / 死链
 node .agents/scripts/docs-ready.mjs <root> init --scope new --write   # 声明文档范围
 node .agents/scripts/docs-ready.mjs <root> check                # 就绪机检

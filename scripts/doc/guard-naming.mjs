@@ -3,7 +3,7 @@
  * guard-naming.mjs — 代码产物命名守卫（通用）。
  *
  * 规则：文件名编码「做什么」，不编码「第几批」。波次/工单/优先级/批次编号属于进度元数据，
- * 应写执行步骤与评审记录，不写进代码产物名字。
+ * 应写变更单（CR）与评审记录，不写进代码产物名字。
  *
  * 用法：
  *   node guard-naming.mjs <root> [--baseline <file>] [--init] [--force] [--json]
@@ -145,7 +145,7 @@ if (asJson) {
       console.error(`  ${v.path}`);
       console.error(`    命中：${v.hits.map((id, i) => `${id} ${v.hints[i]}`).join(' / ')}`);
     }
-    console.error('\n  文件名说「做什么」，不说「第几批」；阶段归属写执行步骤与评审记录。\n');
+    console.error('\n  文件名说「做什么」，不说「第几批」；阶段归属写 CR（变更单）与评审记录。\n');
   }
   if (stale.length > 0) {
     console.error(`guard:naming 失败 —— 基线有 ${stale.length} 条已失效（已改名 / 删除）\n`);

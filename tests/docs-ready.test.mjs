@@ -156,6 +156,14 @@ test('init is dry-run by default and idempotent with --write', (t) => {
   assert.equal(parsed.required.length, 8, 'scope=new requires all eight phase entries');
 
   const state = readJson(root, '.agents/docs-state.json');
+  const governance = state.phases.find((phase) => phase.id === '07-治理');
+  assert.deepEqual(
+    governance.exact,
+    ['开放项.md', '评审状态.md', 'ADR-索引.md', '变更/README.md'],
+    'T3 治理阶段必填新四件',
+  );
+  assert.ok(state.hashExclude.includes('docs/07-治理/变更/'), 'CR 状态翻转不得让收据失效');
+  assert.ok(state.hashExclude.includes('docs/07-治理/开放项.md'), '待拍板台账变动不得让收据失效');
   const before = JSON.stringify(state);
   const second = run([root, 'init', '--scope', 'feature', '--write', '--json']);
   assert.equal(second.status, 0);
@@ -289,14 +297,75 @@ test('approve issues a receipt, status reports READY, and a doc edit turns it st
   assert.equal(run([root, 'status', '--json']).status, 1, 'status must fail while stale');
 });
 
-test('bookkeeping docs excluded from the hash do not invalidate the receipt', (t) => {
+test('CR status flips and open-item edits do not invalidate the receipt; spec edits do', (t) => {
   const root = stageReady(t);
   assert.equal(run([root, 'approve', '--review', REVIEW]).status, 0);
-  write(root, 'docs/07-治理/执行步骤.md', '# 执行步骤\n\n| 项 | 状态 |\n|---|---|\n| T1 契约 | 完成 |\n');
+  write(root, 'docs/07-治理/变更/CR-20261116-impl-fix.md', `---
+title: 修复导入幂等
+type: bug
+affects: impl
+status: doing
+priority: P1
+size: M
+updated: 2026-11-16
+---
+
+## 问题与影响
+
+重复导入。
+
+## 验证证据
+
+\`node --test\` 全绿。
+`);
+  write(root, 'docs/07-治理/开放项.md', '# 开放项\n\n| 编号 | 问题 | 状态 |\n|---|---|---|\n| OP-01 | 审批人口径 | 待拍板 |\n');
+  write(root, STATUS, `${readFileSync(join(root, STATUS), 'utf8')}| 契约 | 通过（复核） | 2026-11-16 | 评审记录-20261116-契约.md |\n`);
+  const tolerated = run([root, 'check', '--json']);
+  assert.equal(tolerated.status, 0, `变更台账/开放项/评审状态变动不应失效：${tolerated.stdout}`);
+  assert.equal(run([root, 'status', '--json']).status, 0);
+
+  write(root, 'docs/03-契约/API接口.md', `${API_DOC}\n新增一条口径变更。\n`);
+  const stale = run([root, 'check', '--json']);
+  assert.equal(stale.status, 1, '改口径文档必须失效');
+  assert.ok(JSON.parse(stale.stdout).errors.some((error) => error.id === 'E-STATE-STALE'), stale.stdout);
+});
+
+test('a legacy state that still requires the old two governance docs stays green', (t) => {
+  const root = stageReady(t);
+  patchState(root, (state) => {
+    const phase = state.phases.find((item) => item.id === '07-治理');
+    phase.status = 'required';
+    phase.exact = ['执行步骤.md', '开发顺序.md', 'ADR-索引.md'];
+  });
+  write(root, 'docs/07-治理/执行步骤.md', '# 执行步骤\n\n> 已弃用：内容迁至 变更/。\n');
+  write(root, 'docs/07-治理/开发顺序.md', '# 开发顺序\n\n> 已弃用：依赖写 CR 的 depends。\n');
+  write(root, 'docs/07-治理/ADR-索引.md', '# ADR 索引\n\n> 暂无决策。\n');
+  const res = run([root, 'check', '--json']);
+  assert.equal(res.status, 0, `旧状态文件 + 旧件在库应保持绿灯：${res.stdout}`);
+});
+
+test('a legacy state without the new hash excludes still tolerates CR and open-item edits', (t) => {
+  const root = stageReady(t);
+  patchState(root, (state) => {
+    state.hashExclude = ['docs/07-治理/执行步骤.md', 'docs/07-治理/评审状态.md', 'docs/07-治理/评审记录/'];
+  });
+  assert.equal(run([root, 'approve', '--review', REVIEW]).status, 0);
+  write(root, 'docs/07-治理/变更/CR-20261116-impl-fix.md', `---
+title: 演示变更
+type: bug
+affects: impl
+status: doing
+updated: 2026-11-16
+---
+
+## 问题与影响
+
+无。
+`);
+  write(root, 'docs/07-治理/开放项.md', '# 开放项\n\n| 编号 | 问题 | 状态 |\n|---|---|---|\n| OP-01 | 待拍板 | 待定 |\n');
   write(root, STATUS, `${readFileSync(join(root, STATUS), 'utf8')}| 契约 | 通过（复核） | 2026-11-16 | 评审记录-20261116-契约.md |\n`);
   const res = run([root, 'check', '--json']);
-  assert.equal(res.status, 0, res.stdout);
-  assert.equal(run([root, 'status', '--json']).status, 0);
+  assert.equal(res.status, 0, `旧 hashExclude 必须 union 默认项：${res.stdout}`);
 });
 
 test('FR↔FP traceability is a warning by default and an error under --strict', (t) => {

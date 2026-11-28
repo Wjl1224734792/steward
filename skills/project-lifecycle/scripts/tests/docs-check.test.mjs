@@ -114,6 +114,30 @@ test('check：孤儿页（无入链）报 warning', () => {
   } finally { f.cleanup(); }
 });
 
+test('check：归档 CR 的死链不报（正文只追加、不可改）', () => {
+  const f = fixture();
+  try {
+    baseRepo(f);
+    f.put('docs/07-治理/变更/archive/2026/CR-20260101-old.md', '# 旧 CR\n\n[已删契约](../../../../03-契约/已删.md)\n');
+    const r = run(f.root, '--json');
+    assert.equal(r.code, 0, r.stdout + r.stderr);
+  } finally { f.cleanup(); }
+});
+
+test('check：docs-gate 的 {version,snapshots} manifest 不误报', () => {
+  const f = fixture();
+  try {
+    baseRepo(f);
+    const body = '---\nstatus: archived\nversion: v0.9\nsuperseded-by: ../spec.md\n---\n\n# 旧版\n\n正文。\n';
+    f.put('docs/history/spec-v0.9.md', body);
+    const sha = createHash('sha256').update(readFileSync(join(f.root, 'docs/history/spec-v0.9.md'))).digest('hex');
+    f.put('docs/history/manifest.json', `${JSON.stringify({ version: 1, snapshots: { 'spec-v0.9.md': { sha256: sha, bytes: body.length, takenAt: '2026-01-01' } } }, null, 2)}\n`);
+    const r = run(f.root, '--json');
+    assert.equal(r.code, 0, r.stdout + r.stderr);
+    assert.ok(!r.json.errors.some((e) => /manifest 条目文件不存在/.test(e.msg)), r.stdout);
+  } finally { f.cleanup(); }
+});
+
 test('check：超预算报 warning，--budget 覆盖', () => {
   const f = fixture();
   try {
@@ -143,6 +167,17 @@ test('fix：重建索引区块且幂等', () => {
 });
 
 // ---- snapshot ----
+
+test('fix：不把 变更/ 写进 docs/README 索引区块', () => {
+  const f = fixture();
+  try {
+    baseRepo(f);
+    f.put('docs/07-治理/变更/CR-20260101-demo.md', '---\ntitle: 演示\ntype: chore\naffects: impl\nstatus: doing\nupdated: 2026-01-01\n---\n\n## 问题与影响\n\n演示。\n');
+    const r = run(f.root, 'fix', '--json');
+    assert.equal(r.code, 0, r.stdout + r.stderr);
+    assert.ok(!f.get('docs/README.md').includes('变更/CR-'), 'CR 由 变更/README.md 单独索引，不进 docs/README 区块');
+  } finally { f.cleanup(); }
+});
 
 test('snapshot：快照+bump+索引+manifest，版本与修订表一致', () => {
   const f = fixture();

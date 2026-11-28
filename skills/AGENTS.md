@@ -6,7 +6,7 @@
 
 | 技能 | 一句话职责 | 入口 | 关键依赖 | 详细文档 |
 |---|---|---|---|---|
-| `project-lifecycle` | 项目全生命周期规范：接手/新建/功能/缺陷/维护/演进/发布 + AGENTS 仓库 wiki + 七阶段文档树（T0–T3）+ 文档三类治理 | `project-lifecycle/SKILL.md` | `project-lifecycle/scripts/wiki-check.mjs`、`project-lifecycle/scripts/docs-check.mjs` | `project-lifecycle/references/docs-seven-phase.md` |
+| `project-lifecycle` | 项目全生命周期规范：接手/新建/功能/缺陷/维护/演进/发布 + AGENTS 仓库 wiki + 七阶段文档树（T0–T3）+ 变更记录（CR）+ 文档三类治理 | `project-lifecycle/SKILL.md` | `project-lifecycle/scripts/wiki-check.mjs`、`project-lifecycle/scripts/docs-check.mjs` | `project-lifecycle/references/docs-seven-phase.md`、`project-lifecycle/references/change-records.md` |
 | `systematic-debugging` | 系统化调试纪律：复现 → 缩小 → 假设 → 验证 → 根因 | `systematic-debugging/SKILL.md` | 无 | — |
 | `tdd` | 测试先行纪律：红 → 绿 → 重构，测行为不测实现 | `tdd/SKILL.md` | 无 | — |
 | `verification-before-completion` | 完成前验证纪律：必须复跑门禁并贴真实输出 | `verification-before-completion/SKILL.md` | 无 | — |
@@ -19,7 +19,7 @@
 skills/
 ├── <技能>/SKILL.md          # 唯一入口，frontmatter 只含 name/description
 ├── project-lifecycle/scripts/  # 技能自带机检脚本（随技能一起投放）
-└── project-lifecycle/references/doc-pipeline/  # 七阶段写作规范与 22 件模板，其它位置只引用不复刻
+└── project-lifecycle/references/doc-pipeline/  # 七阶段写作规范与 21 件模板，其它位置只引用不复刻
 ```
 
 依赖方向：技能正文 → 本技能 `references/`（按需加载）→ 目标仓 `.agents/scripts/`（可选门禁脚本）。技能之间不互相引用正文；同一规范只有一份正文，其余位置只留指针。

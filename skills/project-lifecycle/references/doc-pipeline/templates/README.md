@@ -16,7 +16,7 @@
 | 页面设计（IA/路由/页面↔GT）· 页面布局稿（区域/栅格/断点/四态/滚动归属）· 页面详设-{端}（逐页/组件清单） | `docs/05-页面/` |
 | 视觉规范 DESIGN.md + 主题参考稿（有界面项目必有） | `.agents/designs/`（视觉唯一权威） |
 | 测试方案（金字塔/黄金集/NFR 映射/门禁清单） | `docs/06-测试/` |
-| ADR、执行步骤（进度 SSOT）、开发顺序（开工 SSOT）、评审记录 | `docs/07-治理/` |
+| ADR、变更记录（CR）、开放项、评审记录 | `docs/07-治理/` |
 
 ## 模板清单
 
@@ -37,8 +37,7 @@
 | 前端层级规范 | `FRONTEND-RULES.md` | `.agents/rules/frontend.md` 骨架 |
 | ADR | `ADR.md` | 选型/边界决策的追加日志 |
 | 评审记录 | `REVIEW-RECORD.md` | 结论先行；机械修复项 vs 需拍板项 |
-| 执行步骤 | `EXECUTION-STEPS.md` | 现状盘点 + 剩余工序 + 开放项台账（OP-xx） |
-| 开发顺序 | `DEV-ORDER.md` | 开工顺序 SSOT：依赖链/波次/并行/估算 |
+| 变更记录 | `CHANGE-RECORD.md` | 一变更一文件：问题/AC/非目标/影响面/证据/回滚；状态与 depends 驱动 backlog |
 | 测试方案 | `TEST-PLAN.md` | 测试金字塔/黄金集/NFR 映射/门禁清单 |
 | 提交前自检 | `PRE-COMMIT-CHECKLIST.md` | 23 项打印版检查表 |
 | 受理与澄清 | `01-REQUIREMENT.md` | T2 变更包：原始需求 + 第一性原理四问 + 假设/问题台账 |
@@ -54,3 +53,4 @@
 - **DEPLOYMENT 的「本地门禁清单」**只列本地命令（lint/typecheck/test/build），不生成 `.github/workflows`；需要提交前拦截时用可选 git hook。
 - **PRE-COMMIT-CHECKLIST 的「落门禁」**指本地脚本/lint，不是 CI（对比说明）。
 - **T2 变更包**目录是 `tmp/<run>/`；`04-EVIDENCE.md` / `05-RECORD.md` 在交付时落盘。
+- **M/L 变更**落 `docs/07-治理/变更/CR-YYYYMMDD-<slug>.md`（`CHANGE-RECORD.md`）；S 级不建 CR，CHANGELOG 一行 + run 任务卡。CR 只放指针，规格正文仍在 01–06 阶段文档。

@@ -8,7 +8,7 @@
  *   node scripts/docs-gate.mjs <root> fix    [--json]
  *   node scripts/docs-gate.mjs --help
  *
- * check（默认）：只报不改，跑 G1–G11：
+ * check（默认）：只报不改，跑 G1–G12：
  *   G1  活文档体积预算（AGENTS / 根 README / docs 地图 / T1 / 单册 / hub；有基线时只报「比基线增长」）
  *   G2  frontmatter 合法性（read 枚举、read: dir 必带 scope、status 枚举、version 形状、archived 落位、superseded-by 存在）
  *   G3  AGENTS.md 不得带 frontmatter（根与任意子目录）
@@ -20,10 +20,12 @@
  *   G9  现版版本不得与同域 history/ 快照版本重复
  *   G10 修订表「依据」列（第 4 列）非空且可解析到现存文件（warning；--strict 时空值升 error）
  *   G11 03-plan.json 每个 task 的 docsRead 为字符串数组且路径存在（docTier=3 时不得为空）
+ *   G12 变更记录（CR）frontmatter / 引用 / 证据 / 索引同步（docs/07-治理/变更/ 存在时）
  *
- * init：建 docs/07-治理/{adr,评审记录}/、四个活文档骨架、docs/01..06/history/ 骨架、
+ * init：建 docs/07-治理/{adr,评审记录,变更}/、开放项/评审状态/ADR-索引/变更索引骨架、docs/01..06/history/ 骨架、
  *       docs/README.md（含自动区块标记）与空基线。幂等：已存在一律 skip，绝不覆盖既有内容。
- * fix ：重写 docs/README.md 自动索引区块、补齐 history/manifest.json 缺项（已有哈希不覆盖，不动文档正文）。
+ * fix ：重写 docs/README.md 与 变更/README.md 的自动索引区块、补齐 history/manifest.json 缺项（已有哈希不覆盖，不动文档正文）。
+ * backlog：列出 open 状态的 CR；--topo 按 depends 拓扑（有环 exit 1）、--batch 过滤、--stale N 找滞留、--conflicts 报 spec 重叠。
  * 退出码：0 = 通过（允许 warning）/ 1 = 有 error / 2 = 用法或根目录错误。
  *
  * 约定
@@ -38,23 +40,48 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import { normalizeNewlines, parseFrontmatter, stripBom } from './lib/frontmatter.mjs';
+import {
+  CR_DIR,
+  CR_INDEX,
+  CR_INDEX_BEGIN,
+  CR_INDEX_END,
+  CR_INDEX_HEAD,
+  depId,
+  findConflicts,
+  indexMismatch,
+  renderIndexBlock,
+  scanChanges,
+  sortBacklog,
+  splitList,
+  staleItems,
+  stripAnchor,
+  topoOrder,
+  validateChange,
+} from './lib/cr.mjs';
 
 // --- 常量 -------------------------------------------------------------------
 
 const USAGE = `用法：
   node scripts/docs-gate.mjs <root> [check] [--tier <0-3>] [--json] [--strict] [--baseline-write]
-  node scripts/docs-gate.mjs <root> init  [--json]
-  node scripts/docs-gate.mjs <root> fix   [--json]
+  node scripts/docs-gate.mjs <root> init    [--json]
+  node scripts/docs-gate.mjs <root> fix     [--json]
+  node scripts/docs-gate.mjs <root> backlog [--batch <B>] [--topo] [--stale <N>] [--conflicts] [--json]
   node scripts/docs-gate.mjs --help
 
 命令：
-  check  默认。只报不改，跑 G1–G11 文档治理检查。
-  init   建 07-治理 内部分层 + 各域 history/ + 索引骨架（幂等，已存在一律 skip 不覆盖）。
-  fix    重写 docs/README.md 自动索引区块、补齐 history/manifest.json 缺项（不动文档正文）。
+  check   默认。只报不改，跑 G1–G12 文档治理检查。
+  init    建 07-治理 内部分层 + 各域 history/ + 索引骨架（幂等，已存在一律 skip 不覆盖）。
+  fix     重写 docs/README.md 与 变更/README.md 的自动索引区块、补齐 history/manifest.json 缺项（不动正文）。
+  backlog 列出 open 状态的 CR（默认 priority → batch → id）；--topo 按 depends 拓扑，有环 exit 1。
 
 选项：
   --tier <0-3>      覆盖 .agents/docs.config.json 的 docTier
-  --json            机读输出 { ok, root, tier, checked, errors, warnings }
+  --batch <B>       backlog：只看该批次
+  --topo            backlog：按 depends 拓扑排序（有环打印环并 exit 1）
+  --stale <N>       backlog：只看 doing/blocked 且 updated 早于 N 天的项
+  --conflicts       backlog：报告 spec 指针重叠的 open 项（并行预警，不阻断）
+  --json            机读输出
   --strict          把 G10（修订依据）的空值 warning 升为 error
   --baseline-write  把当前超限与缺依据项写进基线文件后 exit 0（存量项目记基线）
   --help            打印本帮助（exit 0）
@@ -95,11 +122,13 @@ const STAGE_NOTES = {
   '04-专项': '算法、AI/Agent、规则引擎等专项',
   '05-页面': '页面设计、布局稿、组件清单',
   '06-测试': '测试方案、黄金集、NFR 验证映射',
-  '07-治理': 'ADR、执行步骤、开发顺序、评审记录',
+  '07-治理': '变更记录（CR）、开放项、ADR、评审记录、评审状态',
 };
 
-const GOV_ALLOWED_FILES = new Set(['执行步骤.md', '开发顺序.md', '评审状态.md', 'ADR-索引.md']);
-const GOV_ALLOWED_DIRS = new Set(['adr', '评审记录']);
+const GOV_ALLOWED_FILES = new Set(['开放项.md', '评审状态.md', 'ADR-索引.md']);
+/** 旧治理活文档：只读兼容，出现即警告（内容应已迁至 变更/ 与 开放项.md）。 */
+const GOV_LEGACY_FILES = new Set(['执行步骤.md', '开发顺序.md']);
+const GOV_ALLOWED_DIRS = new Set(['adr', '评审记录', '变更']);
 const ADR_FILE_RE = /^ADR-\d{4}-.+\.md$/;
 const READ_VALUES = new Set(['always', 'dir', 'task', 'on-demand']);
 const STATUS_VALUES = new Set(['active', 'archived']);
@@ -134,8 +163,14 @@ function main() {
 
   const root = resolve(opts.rest[0]);
   const command = opts.rest[1] ?? 'check';
-  if (!['check', 'init', 'fix'].includes(command)) {
-    fail(2, `未知命令：${command}（只支持 check / init / fix）`);
+  if (!['check', 'init', 'fix', 'backlog'].includes(command)) {
+    fail(2, `未知命令：${command}（只支持 check / init / fix / backlog）`);
+  }
+  if (command !== 'backlog' && (opts.batch !== null || opts.stale !== null || opts.topo || opts.conflicts)) {
+    fail(2, '--batch / --topo / --stale / --conflicts 只用于 backlog 命令');
+  }
+  if (command === 'backlog' && opts.baselineWrite) {
+    fail(2, '--baseline-write 不能与 backlog 同用');
   }
   if (!existsSync(root)) {
     fail(2, `根目录不存在：${root}`);
@@ -181,6 +216,9 @@ function main() {
   if (command === 'fix') {
     return runFix(root, tier);
   }
+  if (command === 'backlog') {
+    return runBacklog(root, opts);
+  }
   if (opts.baselineWrite) {
     return runBaselineWrite(root, tier, budgets, baselineRel);
   }
@@ -212,7 +250,7 @@ function runCheck(root, tier, tierSource, budgets, baselineRel, strict) {
     if (!fmCache.has(abs)) fmCache.set(abs, parseFrontmatter(readText(abs)));
     return fmCache.get(abs);
   };
-  const stats = { docs: allMd.length, snapshots: 0, adrs: adrFiles.length, plans: 0 };
+  const stats = { docs: allMd.length, snapshots: 0, adrs: adrFiles.length, plans: 0, changes: 0 };
 
   const isDocTree = (rel) => rel.startsWith('docs/');
   const isRootLevel = (rel) => !rel.includes('/');
@@ -244,6 +282,7 @@ function runCheck(root, tier, tierSource, budgets, baselineRel, strict) {
   // ---- G2 frontmatter 合法性 ----------------------------------------------
   for (const f of allMd) {
     if (!(isDocTree(f.rel) || isRootLevel(f.rel) || isRules(f.rel))) continue;
+    if (f.rel.startsWith(`${GOV_DIR}/变更/`)) continue; // CR 的 status 是生命周期枚举，由 G12 校验
     const fm = fmOf(f.abs);
     if (!fm.present) continue;
     if (!fm.closed) {
@@ -295,15 +334,19 @@ function runCheck(root, tier, tierSource, budgets, baselineRel, strict) {
       const rel = `${GOV_DIR}/${entry.name}`;
       if (entry.isDirectory()) {
         if (!GOV_ALLOWED_DIRS.has(entry.name)) {
-          add('error', 'G4', `07-治理/ 根下不允许子目录：${entry.name}/（只允许 adr/、评审记录/）`, { file: rel });
+          add('error', 'G4', `07-治理/ 根下不允许子目录：${entry.name}/（只允许 adr/、评审记录/、变更/）`, { file: rel });
         }
         continue;
       }
       if (GOV_ALLOWED_FILES.has(entry.name)) continue;
+      if (GOV_LEGACY_FILES.has(entry.name)) {
+        add('warning', 'G4', `W-LEGACY-GOV 旧治理活文档已弃用（内容应迁至 变更/ 与 开放项.md）：${entry.name}`, { file: rel });
+        continue;
+      }
       if (/^评审记录-.*\.md$/.test(entry.name)) {
         add('error', 'G4', `评审记录必须放 评审记录/ 子目录，不得落在 07-治理/ 根：${entry.name}`, { file: rel });
       } else {
-        add('error', 'G4', `07-治理/ 根下只允许活文档（执行步骤.md / 开发顺序.md / 评审状态.md / ADR-索引.md）：${entry.name}`, { file: rel });
+        add('error', 'G4', `07-治理/ 根下只允许活文档（开放项.md / 评审状态.md / ADR-索引.md）：${entry.name}`, { file: rel });
       }
     }
     for (const adr of adrFiles) {
@@ -557,6 +600,32 @@ function runCheck(root, tier, tierSource, budgets, baselineRel, strict) {
     }
   }
 
+  // ---- G12 变更记录（CR） -------------------------------------------------
+  if (existsSync(join(root, CR_DIR))) {
+    const changes = scanChanges(root);
+    stats.changes = changes.length;
+    for (const change of changes) {
+      const result = validateChange(root, change);
+      for (const item of result.errors) add('error', 'G12', `${item.code}：${item.message}`, { file: change.rel });
+      for (const item of result.warnings) add('warning', 'G12', `${item.code}：${item.message}`, { file: change.rel });
+    }
+    const crIndexAbs = join(root, CR_INDEX);
+    if (!existsSync(crIndexAbs)) {
+      add('error', 'G12', 'E-CR-INDEX：缺 变更/README.md 索引（跑 docs-gate <root> fix 建）', { file: CR_INDEX });
+    } else {
+      const mismatch = indexMismatch(readText(crIndexAbs), changes);
+      if (mismatch && mismatch.noMarkers) {
+        add('error', 'G12', 'E-CR-INDEX：变更/README.md 缺 cr-index 起止标记（照模板保留，或跑 docs-gate <root> fix 重建）', { file: CR_INDEX });
+      } else if (mismatch) {
+        const parts = [];
+        if (mismatch.missing.length > 0) parts.push(`缺 ${mismatch.missing.length} 行`);
+        if (mismatch.extra.length > 0) parts.push(`多 ${mismatch.extra.length} 行`);
+        if (mismatch.strayCount > 0) parts.push(`区块外手工行 ${mismatch.strayCount} 行`);
+        add('error', 'G12', `E-CR-INDEX：变更/README.md 索引与磁盘不一致（${parts.join('，') || '顺序或内容不同'}）；跑 docs-gate <root> fix 重建，勿手改`, { file: CR_INDEX });
+      }
+    }
+  }
+
   // ---- 输出 ---------------------------------------------------------------
   const ok = errors.length === 0;
   if (asJson) {
@@ -566,7 +635,7 @@ function runCheck(root, tier, tierSource, budgets, baselineRel, strict) {
     for (const e of errors) console.error(formatLine('✗', e));
     console.log(
       `[docs-gate] ${ok ? 'PASS' : 'FAIL'} — tier=${tier}（${tierSource}）${strict ? '，strict' : ''}；` +
-        `检查 ${stats.docs} 份文档 / 快照 ${stats.snapshots} / ADR ${stats.adrs} / 计划任务 ${stats.plans}；` +
+        `检查 ${stats.docs} 份文档 / 快照 ${stats.snapshots} / ADR ${stats.adrs} / 计划任务 ${stats.plans} / 变更 ${stats.changes}；` +
         `error ${errors.length} / warning ${warnings.length}`,
     );
   }
@@ -587,6 +656,7 @@ function runInit(root, tier) {
   const dirs = [
     `${GOV_DIR}/adr`,
     `${GOV_DIR}/评审记录`,
+    `${GOV_DIR}/变更`,
     ...HISTORY_STAGES.map((stage) => `docs/${stage}/history`),
   ];
   for (const rel of dirs) {
@@ -612,10 +682,10 @@ function runInit(root, tier) {
   }
 
   const files = [
-    [`${GOV_DIR}/执行步骤.md`, SKELETON_STEPS],
-    [`${GOV_DIR}/开发顺序.md`, SKELETON_ORDER],
+    [`${GOV_DIR}/开放项.md`, SKELETON_OPEN_ITEMS],
     [`${GOV_DIR}/评审状态.md`, SKELETON_REVIEW_STATUS],
     [`${GOV_DIR}/ADR-索引.md`, SKELETON_ADR_INDEX],
+    [`${GOV_DIR}/变更/README.md`, SKELETON_CHANGE_README],
     [`${GOV_DIR}/评审记录/README.md`, SKELETON_REVIEW_README],
     ...HISTORY_STAGES.flatMap((stage) => [
       [`docs/${stage}/history/README.md`, SKELETON_HISTORY_README],
@@ -647,6 +717,8 @@ function runFix(root, tier) {
   const actions = [];
   const indexAction = ensureIndexBlock(root);
   actions.push({ path: indexAction.path, action: indexAction.action === 'unchanged' ? 'unchanged' : indexAction.action });
+  const crAction = ensureCrIndex(root);
+  if (crAction) actions.push({ path: crAction.path, action: crAction.action, ...(crAction.reason ? { reason: crAction.reason } : {}) });
 
   for (const hdir of listDirsNamed(join(root, 'docs'), 'history')) {
     const hRel = relFrom(root, hdir);
@@ -700,6 +772,74 @@ function runFix(root, tier) {
   }
 
   return report('fix', root, tier, actions);
+}
+
+// --- backlog ----------------------------------------------------------------
+
+function runBacklog(root, opts) {
+  if (opts.batch !== null && String(opts.batch).trim() === '') fail(2, '--batch 需要非空批次名');
+  const batch = opts.batch === null ? '' : String(opts.batch).trim();
+  let staleDays = null;
+  if (opts.stale !== null) {
+    const n = Number(opts.stale);
+    if (!Number.isInteger(n) || n <= 0) fail(2, `--stale 需要正整数天数（收到 ${opts.stale === '' ? '空' : opts.stale}）`);
+    staleDays = n;
+  }
+
+  const all = scanChanges(root);
+  const openAll = sortBacklog(all, { batch: batch || undefined });
+  const conflicts = opts.conflicts ? findConflicts(openAll) : [];
+  let items = openAll;
+  if (staleDays !== null) items = staleItems(items, staleDays);
+  let cycle = null;
+  if (opts.topo) {
+    const result = topoOrder(items);
+    cycle = result.cycle;
+    // 有环时拓扑序不可信：退回默认排序，环单独报错，列表仍完整可读。
+    if (cycle === null) items = result.ordered;
+  }
+
+  const payload = {
+    ok: cycle === null,
+    root,
+    open: items.length,
+    cycle,
+    conflicts,
+    items: items.map((item) => ({
+      id: item.id,
+      title: item.data.title ?? '',
+      type: item.data.type ?? '',
+      affects: item.data.affects ?? '',
+      status: item.data.status ?? '',
+      priority: item.data.priority || 'P2',
+      size: item.data.size || 'M',
+      batch: item.data.batch ?? '',
+      owner: item.data.owner ?? '',
+      updated: item.data.updated ?? '',
+      depends: splitList(item.data.depends).map(depId),
+      spec: splitList(item.data.spec).map(stripAnchor).filter(Boolean),
+    })),
+  };
+
+  if (asJson) {
+    console.log(JSON.stringify(payload, null, 2));
+  } else {
+    const extras = [];
+    if (staleDays !== null) extras.push(`stale ≥ ${staleDays} 天`);
+    if (cycle !== null) extras.push('DEPENDS 有环');
+    if (conflicts.length > 0) extras.push(`spec 重叠 ${conflicts.length} 组`);
+    console.log(`[backlog] open ${items.length}${extras.length > 0 ? `（${extras.join(' · ')}）` : ''} — ${root}`);
+    for (const item of items) {
+      const d = item.data;
+      console.log(
+        `  ${(d.priority || 'P2').padEnd(3)} ${item.id}  ${String(d.status).padEnd(9)} ${(d.batch || 'backlog').padEnd(8)} ${(d.size || 'M').padEnd(2)} ${d.title ?? ''}`,
+      );
+    }
+    if (items.length === 0) console.log('  （无 open 变更）');
+    if (cycle !== null) console.error(`  ✗ depends 有环：${cycle.join(' → ')}`);
+    for (const conflict of conflicts) console.log(`  ⚠ spec 重叠：${conflict.path} ← ${conflict.ids.join(', ')}`);
+  }
+  return cycle === null ? 0 : 1;
 }
 
 // --- --baseline-write -------------------------------------------------------
@@ -813,25 +953,25 @@ function indexRow(relFromDocs) {
   return `| [${relFromDocs}](${relFromDocs}) | ${category} | ${status} |`;
 }
 
-function extractIndexBlockLines(text) {
+function extractIndexBlockLines(text, beginMarker = INDEX_BEGIN, endMarker = INDEX_END) {
   const lines = normalizeNewlines(text).split('\n');
-  const begin = lines.findIndex((line) => line.includes(INDEX_BEGIN));
-  const end = lines.findIndex((line) => line.includes(INDEX_END));
+  const begin = lines.findIndex((line) => line.includes(beginMarker));
+  const end = lines.findIndex((line) => line.includes(endMarker));
   if (begin < 0 || end < 0 || end < begin) return null;
   return lines.slice(begin, end + 1);
 }
 
-function replaceIndexBlockText(text, blockLines) {
+function replaceIndexBlockText(text, blockLines, beginMarker = INDEX_BEGIN, endMarker = INDEX_END) {
   const lines = normalizeNewlines(text).split('\n');
-  const begin = lines.findIndex((line) => line.includes(INDEX_BEGIN));
-  const end = lines.findIndex((line) => line.includes(INDEX_END));
+  const begin = lines.findIndex((line) => line.includes(beginMarker));
+  const end = lines.findIndex((line) => line.includes(endMarker));
   if (begin >= 0 && end > begin) {
     const next = [...lines.slice(0, begin), ...blockLines, ...lines.slice(end + 1)];
     return { text: next.join('\n'), action: 'update' };
   }
   let kept = lines.slice();
   if (begin >= 0) kept = kept.slice(0, begin);
-  else if (end >= 0) kept = kept.filter((line) => !line.includes(INDEX_END));
+  else if (end >= 0) kept = kept.filter((line) => !line.includes(endMarker));
   while (kept.length > 0 && kept[kept.length - 1].trim() === '') kept.pop();
   const next = kept.length > 0 ? [...kept, '', ...blockLines] : [...blockLines];
   return { text: `${next.join('\n')}\n`, action: begin >= 0 || end >= 0 ? 'update' : 'append' };
@@ -852,6 +992,39 @@ function ensureIndexBlock(root) {
   if (next.text === normalizeNewlines(before)) return { path: 'docs/README.md', action: 'unchanged' };
   writeFileSync(readmeAbs, next.text, 'utf8');
   return { path: 'docs/README.md', action: 'update' };
+}
+
+/** 去掉 cr-index 区块之外的 `| [` 索引行（历史手工行），保证 fix 能把「检查范围 = 修复范围」收敛。 */
+function stripCrRowsOutsideBlock(text) {
+  const lines = normalizeNewlines(text).split('\n');
+  const begin = lines.findIndex((line) => line.includes(CR_INDEX_BEGIN));
+  const end = lines.findIndex((line) => line.includes(CR_INDEX_END));
+  const hasBlock = begin >= 0 && end > begin;
+  return lines
+    .filter((line, i) => (hasBlock && i >= begin && i <= end) || !/^\s*\| \[/.test(line))
+    .join('\n');
+}
+
+/** 创建或重写 docs/07-治理/变更/README.md 的 CR 索引区块；无 变更/ 目录时不动。 */
+function ensureCrIndex(root) {
+  if (!existsSync(join(root, CR_DIR))) return null;
+  const abs = join(root, CR_INDEX);
+  const blockLines = renderIndexBlock(scanChanges(root));
+  if (!existsSync(abs)) {
+    mkdirSync(dirname(abs), { recursive: true });
+    writeFileSync(abs, `${crReadmeHead()}\n\n${blockLines.join('\n')}\n`, 'utf8');
+    return { path: CR_INDEX, action: 'create' };
+  }
+  const before = readText(abs);
+  const cleaned = stripCrRowsOutsideBlock(before);
+  const next = replaceIndexBlockText(cleaned, blockLines, CR_INDEX_BEGIN, CR_INDEX_END);
+  if (next.text === normalizeNewlines(before)) return { path: CR_INDEX, action: 'unchanged' };
+  writeFileSync(abs, next.text, 'utf8');
+  return { path: CR_INDEX, action: 'update' };
+}
+
+function crReadmeHead() {
+  return CR_README_HEAD;
 }
 
 function docsReadmeHead(root) {
@@ -902,12 +1075,13 @@ function sampleList(items) {
 
 // --- 预算 -------------------------------------------------------------------
 
-/** 记录文档（快照/归档/ADR/评审记录）不计入活文档体积预算。 */
+/** 记录文档（快照/归档/ADR/评审记录/变更记录）不计入活文档体积预算。 */
 function isRecordPath(rel) {
   if (/(^|\/)history\//.test(rel)) return true;
   if (/(^|\/)archive\//.test(rel)) return true;
   if (rel.startsWith(`${GOV_DIR}/adr/`)) return true;
   if (rel.startsWith(`${GOV_DIR}/评审记录/`)) return true;
+  if (rel.startsWith(`${GOV_DIR}/变更/`)) return true;
   return false;
 }
 
@@ -1065,39 +1239,6 @@ function planPathExists(root, relPath) {
 
 // --- frontmatter / 表格 ------------------------------------------------------
 
-function parseFrontmatter(raw) {
-  const text = normalizeNewlines(stripBom(raw));
-  const lines = text.split('\n');
-  if (lines.length === 0 || (lines[0] ?? '').trim() !== '---') {
-    return { present: false, closed: true, data: {}, endLine: -1, lines };
-  }
-  let end = -1;
-  for (let i = 1; i < lines.length; i += 1) {
-    const trimmed = lines[i].trim();
-    if (trimmed === '---' || trimmed === '...') {
-      end = i;
-      break;
-    }
-  }
-  if (end < 0) return { present: true, closed: false, data: {}, endLine: -1, lines };
-  const data = {};
-  for (let i = 1; i < end; i += 1) {
-    const m = /^([A-Za-z0-9_.\-]+)\s*:\s*(.*)$/.exec(lines[i]);
-    if (!m) continue;
-    data[m[1]] = unquote(m[2].trim());
-  }
-  return { present: true, closed: true, data, endLine: end, lines };
-}
-
-function unquote(value) {
-  if (value.length >= 2) {
-    const first = value[0];
-    const last = value[value.length - 1];
-    if ((first === '"' && last === '"') || (first === "'" && last === "'")) return value.slice(1, -1);
-  }
-  return value;
-}
-
 function findHeaderVersion(lines, startIdx, mask) {
   for (let i = Math.max(0, startIdx); i < lines.length; i += 1) {
     if (mask && mask[i]) continue;
@@ -1185,17 +1326,39 @@ function stripMarkdown(value) {
 // --- 通用工具 ---------------------------------------------------------------
 
 function parseArgs(argv) {
-  const out = { json: false, strict: false, baselineWrite: false, help: false, tier: null, rest: [], unknown: [] };
+  const out = {
+    json: false,
+    strict: false,
+    baselineWrite: false,
+    help: false,
+    tier: null,
+    batch: null,
+    topo: false,
+    stale: null,
+    conflicts: false,
+    rest: [],
+    unknown: [],
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') out.help = true;
     else if (arg === '--json') out.json = true;
     else if (arg === '--strict') out.strict = true;
     else if (arg === '--baseline-write') out.baselineWrite = true;
+    else if (arg === '--topo') out.topo = true;
+    else if (arg === '--conflicts') out.conflicts = true;
     else if (arg === '--tier') {
       out.tier = argv[i + 1] ?? '';
       i += 1;
     } else if (arg.startsWith('--tier=')) out.tier = arg.slice('--tier='.length);
+    else if (arg === '--batch') {
+      out.batch = argv[i + 1] ?? '';
+      i += 1;
+    } else if (arg.startsWith('--batch=')) out.batch = arg.slice('--batch='.length);
+    else if (arg === '--stale') {
+      out.stale = argv[i + 1] ?? '';
+      i += 1;
+    } else if (arg.startsWith('--stale=')) out.stale = arg.slice('--stale='.length);
     else if (arg.startsWith('-')) out.unknown.push(arg);
     else out.rest.push(arg);
   }
@@ -1258,14 +1421,6 @@ function normalizePath(value) {
   return String(value ?? '').replace(/\\/g, '/');
 }
 
-function normalizeNewlines(text) {
-  return String(text ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-}
-
-function stripBom(text) {
-  return String(text ?? '').replace(/^\uFEFF/, '');
-}
-
 function countLines(text) {
   const lines = normalizeNewlines(text).split('\n');
   while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
@@ -1290,14 +1445,27 @@ function fail(code, message) {
 
 // --- init 骨架内容 -----------------------------------------------------------
 
-const SKELETON_STEPS = `# 执行步骤
+const SKELETON_OPEN_ITEMS = `# 开放项
 
-> 进度 SSOT：剩余工序、开放项台账。只记当前状态与结论，历史留痕进 \`评审记录/\` 与 \`adr/\`。
+> 未决问题台账（OP-NN）：只记「卡住什么、待谁拍板」。拍板后写 ADR（决策）或建 CR（变更），本行标结论。
+> 不要在这里排期；工作项一律升级为 \`变更/CR-*.md\`。
+
+| 编号 | 问题 | 影响 | 待拍板 | 状态 |
+|---|---|---|---|---|
 `;
 
-const SKELETON_ORDER = `# 开发顺序
+const CR_README_HEAD = [
+  '# 变更索引（脚本维护，勿手写）',
+  '',
+  '> 一变更一文件：`CR-YYYYMMDD-<ascii-slug>.md`；状态与证据在各文件里，本表是派生视图。',
+  '> 重建：`docs-gate <root> fix`；待办与依赖：`docs-gate <root> backlog [--topo] [--stale N] [--conflicts]`。',
+].join('\n');
 
-> 开工 SSOT：波次、并行、估算。口径变更走 ADR，不在此改写历史。
+const SKELETON_CHANGE_README = `${CR_README_HEAD}
+
+${CR_INDEX_BEGIN}
+${CR_INDEX_HEAD.join('\n')}
+${CR_INDEX_END}
 `;
 
 const SKELETON_REVIEW_STATUS = `# 评审状态（各阶段最新门禁结论）

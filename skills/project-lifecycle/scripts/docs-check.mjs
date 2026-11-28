@@ -71,17 +71,23 @@ function doCheck() {
     const text = readText(f);
     const fm = parseFrontmatter(text);
     const inHistory = /(^|\/)(history|archive)\//.test(r);
+    const inChangeArchive = /(^|\/)变更\/archive\//.test(r);
 
-    // 死链
-    for (const l of extractLinks(text)) {
-      const target = join(dirname(f), l.target);
-      if (!existsSync(target)) {
-        err(`死链：${l.target}`, r, l.line);
-      } else {
-        const tr = rel(root, target);
-        if (inbound.has(tr)) inbound.set(tr, inbound.get(tr) + 1);
+    // 死链（归档 CR 正文只追加、不可改，跳过死链扫描）
+    if (!inChangeArchive) {
+      for (const l of extractLinks(text)) {
+        const target = join(dirname(f), l.target);
+        if (!existsSync(target)) {
+          err(`死链：${l.target}`, r, l.line);
+        } else {
+          const tr = rel(root, target);
+          if (inbound.has(tr)) inbound.set(tr, inbound.get(tr) + 1);
+        }
       }
     }
+
+    // 变更记录（CR）由 docs-gate G12 校验：这里只查死链，不套通用 frontmatter / 预算 / 占位符规则。
+    if (/(^|\/)变更\//.test(r)) continue;
 
     // AGENTS 入口纯净（与 wiki-check 重叠但独立可跑）
     if (r.endsWith('AGENTS.md')) {
@@ -146,7 +152,11 @@ function doCheck() {
     const r = rel(root, f);
     let manifest;
     try { manifest = JSON.parse(readText(f)); } catch { err('manifest.json 解析失败', r); continue; }
-    const entries = Array.isArray(manifest) ? manifest : Object.entries(manifest).map(([k, v]) => ({ file: k, ...(typeof v === 'object' ? v : { sha256: v }) }));
+    const source = !Array.isArray(manifest) && manifest && typeof manifest === 'object'
+      && manifest.snapshots && typeof manifest.snapshots === 'object'
+      ? manifest.snapshots
+      : manifest;
+    const entries = Array.isArray(source) ? source : Object.entries(source).map(([k, v]) => ({ file: k, ...(typeof v === 'object' ? v : { sha256: v }) }));
     for (const e of entries) {
       const name = e.file ?? e.name;
       const want = e.sha256 ?? e.hash;
@@ -165,7 +175,7 @@ function buildIndexBlock() {
   const rows = walk(docsDir)
     .filter((f) => /\.md$/i.test(f))
     .map((f) => rel(docsDir, f))
-    .filter((r) => r !== 'README.md' && !/(^|\/)(history|archive)\//.test(r))
+    .filter((r) => r !== 'README.md' && !/(^|\/)(history|archive)\//.test(r) && !/(^|\/)变更\//.test(r))
     .sort()
     .map((r) => `- [${r}](${r})`);
   return [INDEX_BEGIN, ...rows, INDEX_END].join('\n');

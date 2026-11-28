@@ -2,6 +2,39 @@
 
 本仓库所有用户可见变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [3.1.0] - 2026-11-28
+
+**变更记账换轨：`执行步骤.md` / `开发顺序.md` 被「一变更一记录（CR）」取代。** 病根是记账单元错了——两份文档服务「一次排好的批次计划」，而输入是连续到达的需求与缺陷；单文件热点、第四份进度副本、收据哈希方向反了（`开发顺序` 在哈希内、`执行步骤` 在哈希外）。旧项目零改动兼容：旧件保留即绿灯，只给 `W-LEGACY-GOV` 警告。
+
+### Added
+
+- **`project-lifecycle/references/change-records.md`**（七节）：五本台账与「一单元一文件、跨单元总表必须派生」原则、CR 字段与状态机、建单四判据（触口径 / 跨模块 / 需交接 / >1 天）、bug 与 feature 同轨（`affects: spec | impl` 决定是否过七阶段）、关闭清单、`backlog` 四视图、存量迁移四步与反模式。
+- **`templates/CHANGE-RECORD.md`**：CR 骨架（frontmatter + 六节 + bug 三节注释）；模板库 **22 → 21**（删 `DEV-ORDER.md` / `EXECUTION-STEPS.md`）。
+- **`docs-gate backlog` 子命令**：`--batch` 过滤、`--topo` 按 `depends` 拓扑（有环 exit 1 并打印环）、`--stale N` 找滞留、`--conflicts` 报 `spec` 路径重叠；直接扫 CR frontmatter，不读索引。
+- **`docs-gate` G12**：CR 文件名 / 必填字段与枚举 / `spec`·`review`·`depends` 引用 / `affects=spec` 的评审 / `done` 证据 / `blocked` 依赖 / 索引逐行同步；警告两条（正文 >120 行、bug 缺三节）。
+- **`scripts/lib/cr.mjs`**（扫描 / 校验 / 索引渲染 / 排序 / 拓扑 / 重叠）与 **`scripts/lib/frontmatter.mjs`**（从 `docs-gate` 抽出的共用解析，零依赖）。
+
+### Changed
+
+- **`docs-gate`**：G4 白名单改为 `开放项.md` / `评审状态.md` / `ADR-索引.md`，旧两件降为 `W-LEGACY-GOV`；根下子目录允许 `变更/`；G2 跳过 `变更/`（CR 的 `status` 是生命周期枚举）；G1 `isRecordPath` 豁免 CR；`init` 生成 `开放项.md` + `变更/README.md`（不再生成旧两件）；`fix` 重建 CR 索引；USAGE / 头注释更新到 G1–G12。
+- **`docs-state`**：`07-治理` 的 `exact` 改为 `开放项.md` / `评审状态.md` / `ADR-索引.md` / `变更/README.md`；`hashExclude` 加入 `变更/`、`开放项.md` 与旧两件（状态翻转不再让收据失效，修掉方向反转）。新增 `effectiveHashExclude`：默认排除项与状态文件自定义项**取并集**，旧状态文件无需手改也能豁免新的变更台账。
+- **`project-lifecycle` 1.3.0 → 1.4.0**：description 补 CR 关键词；§4 任务卡（S 留 run 目录，M/L 升 CR）；§7 完成定义第 5 条；§10 新增变更记账摘要；§12 新增 backlog 无脚本降级；§14 补三条反模式；§16 补参考并改 21 件；§17 变更记录。
+- **两份 doc-check**：根 `scripts/doc/doc-check.mjs` 的 `E-UNINDEXED` 跳过 `变更/` 与 07 根层活文档（CR 由 `变更/README.md` 单独索引，07 活文档由目录行覆盖，都不进 docs 大地图）；技能自带 `docs-check.mjs` 把 `变更/` 当记录类，跳过通用 frontmatter / 预算 / 占位符，只查死链，并兼容 `docs-gate` 的 `{version,snapshots}` manifest 结构（此前会把 `version` 当条目误报）；两份脚本的 `fix` 都不把 CR 写进 `docs/README` 索引，归档 CR 的死链扫描一并跳过。
+- **正文同步**：`docs-seven-phase.md` §2 07 行、§3 补缺、§4 联动表、§5 失效清单、§6 脚本表、§7 分工与反模式；`documentation.md` §1 记录类定义（正文只追加、状态字段可变）、§5.4 目录树与按年归档；`doc-pipeline/` 全库（索引、接手 SOP、同步表、提交清单、命名守卫、FRD/DEPLOYMENT/TEST-PLAN/OBSERVABILITY 模板）；`README.md` / `README.en.md`、根 `AGENTS.md`、`skills/AGENTS.md`、`scripts/AGENTS.md`。
+
+### Deprecated
+
+- `docs/07-治理/执行步骤.md`、`docs/07-治理/开发顺序.md` 与对应模板：只读兼容，新项目不再生成。
+
+### Migration
+
+1. `docs-gate <root> init && docs-gate <root> fix`：建 `变更/` 与 `开放项.md`，旧件不动。
+2. 把 `执行步骤.md §三` 的 OP 行按编号搬进 `开放项.md`（去重）。
+3. 把仍在进行的 M/L 项各建一张 CR（照 `CHANGE-RECORD.md`），S 项写 CHANGELOG。
+4. 旧两件顶部加弃用说明，只读保留（G4 给警告）。**零改动路径**：旧 `.agents/docs-state.json` 的 `exact` 仍是 init 时快照，旧两件在库就保持绿灯；`hashExclude` 由 `effectiveHashExclude` 与默认项取并集，无需手改。升级后首次 check 可能因排除项变化报一次 `E-STATE-STALE`，重跑独立评审 + approve 即可，此后 CR 状态翻转不再让收据失效。要删旧件，只改状态文件 07 的 `exact`（新四件）。
+
+- **回退**：`git revert v3.1.0`（完整撤销本版，恢复两份旧模板与旧门禁语义）。
+
 ## [3.0.0] - 2026-11-28
 
 **破坏性：投放集从 10 个技能收到 4 个，七阶段文档流程并入 `project-lifecycle`。** 六个 `docs-*` 入口技能（659 行流程散文）删除；机器能力不降——门禁脚本、模板库、就绪收据机制一件未删，只是改成按需加载的 reference。

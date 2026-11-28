@@ -74,6 +74,8 @@ const mdFiles = [];
 walkMd(root, mdFiles);
 let checkedLinks = 0;
 for (const file of mdFiles) {
+  // 归档 CR 正文只追加、不可改：跳过死链扫描（旧链接可能已随契约删除）。
+  if (/(^|\/)变更\/archive\//.test(rel(root, file))) continue;
   const text = readFileSync(file, 'utf8');
   const lines = text.split(/\r?\n/);
   let inFence = false;
@@ -104,9 +106,13 @@ if (existsSync(docsReadme)) {
     walkMd(dir, files);
     for (const file of files) {
       if (file === docsReadme) continue;
+      const fromRoot = rel(root, file);
+      // 变更记录由 07-治理/变更/README.md 自行索引（脚本生成），不进 docs/README 大地图。
+      if (/(^|\/)变更\//.test(fromRoot)) continue;
+      // 07 根层活文档（开放项 / 评审状态 / ADR-索引）由 docs/README 的目录行覆盖，不逐文件列。
+      if (/^docs\/07-治理\/[^/]+\.md$/.test(fromRoot)) continue;
       indexedFiles++;
       const fromDocs = rel(join(root, 'docs'), file);
-      const fromRoot = rel(root, file);
       if (!indexText.includes(fromDocs) && !indexText.includes(fromRoot)) {
         add('error', 'E-UNINDEXED', `文档未进 docs/README.md 索引：${fromRoot}`, { file: fromRoot, expectAny: [fromDocs, fromRoot] });
       }
